@@ -1,0 +1,5 @@
+# Produits par la compilation. romfs/ est gardé.
+build*/
+sortie/
+__pycache__/
+.DS_Store

@@ -1,0 +1,73 @@
+// État de l'application, partagé entre les écrans, la 3D, les sons et la sauvegarde.
+#pragma once
+#include "rendu.h"
+
+typedef enum { A_TITRE, A_SALON, A_AJOUT, A_FICHE, A_EDIT, A_MINIS, A_RECORDS, A_PARTIE } Ecran;
+#define MAXPROFILS 8
+typedef struct { char nom[NOM_MAX * 4]; Avatar av; uint16_t parties, victoires; } Profil;
+typedef struct { char nom[NOM_MAX * 4]; int32_t v; } Record;
+typedef struct {
+	uint32_t marque; int32_t nProfils; Profil p[MAXPROFILS]; Record r[NB_MG];
+	uint8_t musique, bruits, regle, vies, cible, diff, choisis[NB_MG];
+} Sauvegarde;
+
+extern Sauvegarde S;
+extern Partie P;
+extern Ecran ecran;
+extern float temps;                     // secondes depuis le lancement
+extern int fiche;                       // joueur ou profil ouvert
+extern Avatar avEdit;
+extern bool pause_, demo;
+
+// ── Sauvegarde ──
+void sauveLit(void); void sauveEcrit(void);
+bool recordMieux(int mini, int v, int ancien);
+void recordTexte(int mini, int v, char *b, int n);
+
+// ── Sons ──
+enum { S_CLIC, S_VALIDE, S_RETOUR, S_JUSTE, S_FAUX, S_BIP, S_GO, S_TAPE, S_VIDE, S_DORE, S_TAUPE, S_SAUT, S_CHUTE, S_GLISSE, S_MARCHE, S_BLOQUE, S_TIC, S_MANCHE, S_COEUR, S_BRAVO, NB_SONS };
+enum { M_AUCUNE = -1, M_MENU, M_JEU, M_PODIUM, NB_MUS };
+void sonInit(void); void sonFin(void); void sonMaj(float dt);
+void son(int s, float vol, float ton);
+void musique(int m, float vol);
+
+// ── Interface 2D ──
+typedef struct { u32 bas, tenu; bool pose, doigt, leve; float x, y; } Entree;
+extern Entree E;
+void uiInit(void); void uiDebut(void); void uiFin(void);
+void texte(float x, float y, float px, uint32_t c, int al, const char *f, ...);         // al : 0 gauche, 1 centre, 2 droite
+void texteL(float x, float y, float px, uint32_t c, float larg, const char *s);         // avec retours à la ligne
+void titre(float x, float y, float px, uint32_t c, int al, const char *f, ...);         // gras, contour encre
+const char *autour(const char *nom);
+float largeur(float px, const char *s);
+void rect(float x, float y, float l, float h, uint32_t c, int a);
+void arrondi(float x, float y, float l, float h, float r, uint32_t c);
+void ovale(float x, float y, float z, float l, float h, u32 k); void disque2(float x, float y, float z, float r, u32 k);
+void carte(float x, float y, float l, float h, uint32_t c);                              // panneau avec une tranche en dessous
+void tete(float x, float y, float r, const Avatar *a, bool gris);
+void coeur(float x, float y, float s, uint32_t c);
+void coche(float x, float y, float s, uint32_t c);
+enum { B_NORMAL = 0, B_RAPIDE = 1, B_MORT = 2, B_MUET = 4, B_CHOISI = 8, B_SANSFOC = 16 };               // rapide : dès que le stylet touche
+bool bouton(float x, float y, float l, float h, const char *t, float px, uint32_t c, int opt);
+bool zone(float x, float y, float l, float h, int opt, bool *enfonce);                   // bouton invisible (sensible au focus)
+bool uiFocus(void);                                                                       // la croix pilote les boutons
+#define BLANC 0xFFFFFF
+#define VERT 0x2DB866
+#define ROUGE 0xF0483E
+#define SOLEIL 0xFFC83D
+#define DOUX 0x56627F
+#define NUAGE 0xEEF7FF
+#define CIEL 0xCDEBFF
+
+// ── Scènes de l'écran du haut ──
+extern const uint32_t COUL_MINI[NB_MG];
+void scInit(void); void scFin(void);
+void scMaj(float dt);
+void scDessine(float iod);
+void scPar_dessus(void);                                                                  // textes et scores par-dessus la 3D
+void scOublie(void);                                                                      // les avatars ont changé
+void secondes(char *b, int n, int ms);                                                    // « 5,50 s »
+
+// ── Écran du bas ──
+void ecranAvant(void);                 // avant l'image : clavier, musique, bruitages, records
+void ecranBas(void);

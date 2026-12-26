@@ -1,0 +1,44 @@
+; Sommets de RzParty 3DS : ombrage « dessin animé » (la lumière choisit une bande de la rampe) et contour par gonflement.
+.fvec vp[4], mdl[4], ldir, param, teinte
+.constf k(0.0, 1.0, 0.00392157, 0.00787402)
+.constf r(0.46, 0.5, 0.0, 0.0)
+.alias zero k.xxxx
+.alias one k.yyyy
+.out outpos position
+.out outtc0 texcoord0
+.out outclr color
+.alias inpos v0
+.alias innrm v1
+.alias incol v2
+.proc main
+	mov r6, innrm
+	mul r6, k.wwww, r6
+	mul r7.xyz, param.xxx, r6.xyz
+	add r0.xyz, inpos.xyz, r7.xyz
+	mov r0.w, one
+	dp4 r1.x, mdl[0], r0
+	dp4 r1.y, mdl[1], r0
+	dp4 r1.z, mdl[2], r0
+	mov r1.w, one
+	dp4 outpos.x, vp[0], r1
+	dp4 outpos.y, vp[1], r1
+	dp4 outpos.z, vp[2], r1
+	dp4 outpos.w, vp[3], r1
+	dp3 r3.x, mdl[0], r6
+	dp3 r3.y, mdl[1], r6
+	dp3 r3.z, mdl[2], r6
+	dp3 r4.x, r3, r3
+	rsq r4.x, r4.x
+	mul r3.xyz, r3.xyz, r4.x
+	dp3 r5.x, ldir, r3
+	mul r5.x, r.x, r5.x
+	add r5.x, r.y, r5.x
+	max r5.x, r6.w, r5.x
+	max r5.x, param.y, r5.x
+	mov r5.yzw, r.y
+	mov outtc0, r5
+	mul r2, k.zzzz, incol
+	mul r2, teinte, r2
+	mov outclr, r2
+	end
+.end

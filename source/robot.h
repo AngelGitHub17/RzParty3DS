@@ -1,0 +1,24 @@
+// Joueur automatique pour les essais dans l'émulateur : make SUF=_robot DEF="-DROBOT=<mini-jeu ou -1> -DHUMAINS=1 -DJOUEURS=4"
+#ifndef HUMAINS
+#define HUMAINS 1
+#endif
+#ifndef JOUEURS
+#define JOUEURS 4
+#endif
+static void robot(u32 ms) {
+	static u32 g = 7, t, der; static bool lance; t += ms; demo = true;
+#ifdef MENUS
+	static const Ecran L[] = {A_TITRE, A_SALON, A_AJOUT, A_EDIT, A_MINIS, A_RECORDS, A_FICHE}; static int k; if (!lance) { lance = true; avEdit = (Avatar){7, 2, 0, 0, 1, 1, 1, 1}; S.nProfils = 2; strcpy(S.p[0].nom, "Didi"); S.p[0].av = avEdit; strcpy(S.p[1].nom, "Karia"); S.p[1].av = (Avatar){9, 5, 3, 5, 0, 8, 5, 0}; S.r[0].v = 231; strcpy(S.r[0].nom, "Didi"); partieAjoute(&P, "Didi", avEdit, false, 0, 0); for (int i = 0; i < 4; i++) partieAjouteBot(&P); fiche = 1; }
+	int n = t / 3000 % 7; if (n != k) { k = n; ecran = L[n]; if (ecran == A_EDIT) { avEdit = avatarHasard(&g); } } return;
+#endif
+	if (!lance) { lance = true; static const char *N[4] = {"Didi", "Karia", "Angel", "Elior"}; for (int i = 0; i < JOUEURS; i++) if (i < HUMAINS) partieAjoute(&P, N[i], (Avatar){(i * 5 + 7) % 13, (i * 3 + 2) % 13, i % 4, i, i, i + 1, i % 6, i % 4}, false, 0, -1); else partieAjouteBot(&P);
+		if (ROBOT >= 0) { memset(P.choisis, 0, sizeof P.choisis); P.choisis[ROBOT] = true; } partieLance(&P, 12345); ecran = A_PARTIE; if (!HUMAINS) partieFinRapide(&P); }
+	Mini *m = &P.m; int h = partieHumain(&P); if (t - der < 60) return; der = t;
+	static u32 att; if (P.etape == ET_PODIUM || pause_) return;
+	if (P.etape != ET_JEU) { att += 60; if (att > 2600 && P.etape != ET_DECOMPTE) { att = 0; partieSuite(&P); } return; } att = 0;
+	if (!P.nHum) { return; } if (m->id == MG_ESCALIER && m->phase == ESC_CACHE) { static u32 c; if ((c += 60) > 1500) { c = 0; partieSuite(&P); } return; } if (h < 0) return;
+	float x = hasard(&g);
+	switch (m->id) { case MG_DEGAINE: if (m->phase == DEG_GO && x < .3f) partieJoue(&P, h, 0); break; case MG_CALCUL: if (x < .04f) partieJoue(&P, h, m->q.reponse + (x < .008f)); break; case MG_COULEURS: if (x < .06f) partieJoue(&P, h, x < .01f ? m->c.mot : m->c.encre); break;
+		case MG_TAUPES: for (int k = 0; k < MAXTAUPES; k++) if (m->taupes[k].on && m->t > m->taupes[k].de + 350 && x < .3f) partieJoue(&P, h, m->taupes[k].trou); break; case MG_CHRONO: if (m->phase == CH_COURSE && (int)(m->t - m->depart) > m->cible - 200) partieJoue(&P, h, 0); break;
+		case MG_ESCALIER: if (x < .05f) partieJoue(&P, h, 1 + (int)(x * 59)); break; case MG_GOBELETS: if (x < .06f) partieJoue(&P, h, m->reponse); break; case MG_TREMPLIN: if (m->phase == TR_COURSE && (int)(m->t - m->depart) > m->cible - 120) partieJoue(&P, h, 0); break; }
+}
