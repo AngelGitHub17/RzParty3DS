@@ -51,7 +51,7 @@ void ovale(float x, float y, float z, float l, float h, u32 k) {
 void disque2(float x, float y, float z, float r, u32 k) { ovale(x - r, y - r, z, 2 * r, 2 * r, k); }
 void carte(float x, float y, float l, float h, uint32_t c) { arrondi(x, y + 3, l, h, 9, melange(c, 0x7FA6CC, .45f)); arrondi(x, y, l, h, 9, c); }
 void tete(float x, float y, float r, const Avatar *a, bool gris) {
-	uint32_t c = PALETTE[a->corps % NB_COULEURS], ac = PALETTE[a->accent % NB_COULEURS]; if (gris) { c = melange(c, 0xAAB4C4, .8f); ac = melange(ac, 0xAAB4C4, .8f); }
+	uint32_t c = teinte(a->corps), ac = teinte(a->accent); if (gris) { c = melange(c, 0xAAB4C4, .8f); ac = melange(ac, 0xAAB4C4, .8f); }
 	if (a->chapeau) { C2D_DrawTriangle(x - r * .75f, y - r * .45f, c2(ENCRE, 255), x + r * .75f, y - r * .45f, c2(ENCRE, 255), x, y - r * 1.75f, c2(ENCRE, 255), .5f); C2D_DrawTriangle(x - r * .55f, y - r * .5f, c2(ac, 255), x + r * .55f, y - r * .5f, c2(ac, 255), x, y - r * 1.48f, c2(ac, 255), .5f); }
 	disque2(x, y, .5f, r + 1.3f, c2(ENCRE, 255)); disque2(x, y, .5f, r, c2(c, 255));
 	for (int k = -1; k <= 1; k += 2) { if (gris) { rect(x + k * r * .36f - r * .2f, y - r * .05f, r * .4f, 1.4f, ENCRE, 255); continue; } ovale(x + k * r * .36f - r * .2f, y - r * .34f, .5f, r * .4f, r * .52f, c2(BLANC, 255)); disque2(x + k * r * .36f + r * .03f, y - r * .04f, .5f, r * .13f, c2(ENCRE, 255)); }

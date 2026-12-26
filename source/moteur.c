@@ -368,12 +368,12 @@ void partieJoue(Partie *P, int i, int v) {
 static void etape(Partie *P, Etape e, uint32_t dans) { P->etape = e; P->finEtape = dans ? P->t + dans : 0; }
 static bool devant(const Mini *m, int a, int b) { return m->pts[a] != m->pts[b] ? m->pts[a] > m->pts[b] : m->pts[a] && m->dep[a] < m->dep[b]; }
 
-static void podium(Partie *P) {
+void partieRangs(Partie *P) {
 	for (int i = 0; i < P->n; i++) { int r = 0;       // gagnants, puis score ou dernière manche tenue
 		for (int k = 0; k < P->n; k++) if (k != i) r += (P->gagnant[k] && !P->gagnant[i]) || (P->gagnant[k] == P->gagnant[i] && !P->gagnant[i] && P->j[k].score > P->j[i].score);
 		P->rang[i] = r; }
-	etape(P, ET_PODIUM, 0);
 }
+static void podium(Partie *P) { partieRangs(P); etape(P, ET_PODIUM, 0); }
 static bool fin(Partie *P) {
 	int vivants = 0, mieux = 0; for (int i = 0; i < P->n; i++) if (enVie(P, i)) { vivants++; if (P->j[i].score > mieux) mieux = P->j[i].score; }
 	memset(P->gagnant, 0, sizeof P->gagnant);
@@ -432,6 +432,7 @@ void partieAvance(Partie *P, uint32_t dt) {
 }
 void partieFinRapide(Partie *P) { for (int k = 0; k < 4000000 && P->etape != ET_PODIUM && !partieHumainsEnVie(P); k++) partieAvance(P, 20); }
 int partieHumain(const Partie *P) {
+	if (P->enLigne) return P->moi >= 0 && P->participe[P->moi] ? P->moi : -1;
 	if (!P->nHum) return -1;
 	if (P->m.id == MG_ESCALIER) return P->etape == ET_JEU ? (P->m.aQui >= 0 ? P->m.aQui : P->nHum == 1 ? P->humains[0] : -1) : P->humains[0];
 	return P->humains[P->passe];
@@ -440,7 +441,7 @@ int partieHumainsEnVie(const Partie *P) { int n = 0; for (int i = 0; i < P->n; i
 
 // ───────────── Salon ─────────────
 void partieReglages(Partie *P) {
-	memset(P, 0, sizeof *P); P->regle = REGLE_VIES; P->viesDepart = 3; P->cible = 10; P->diff = MOYEN; P->alea = 1; P->dernierMini = -1;
+	memset(P, 0, sizeof *P); P->moi = -1; P->regle = REGLE_VIES; P->viesDepart = 3; P->cible = 10; P->diff = MOYEN; P->alea = 1; P->dernierMini = -1;
 	for (int i = 0; i < NB_MG; i++) P->choisis[i] = true;
 }
 int partieAjoute(Partie *P, const char *nom, Avatar av, bool bot, int perso, int profil) {

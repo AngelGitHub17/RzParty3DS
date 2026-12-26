@@ -141,6 +141,8 @@ AccessControlInfo:
    - am:app
    - ns:s
    - frd:u
+   - soc:U
+   - ssl:C
 SystemControlInfo:
   SaveDataSize: 0KB
   RemasterVersion: 9

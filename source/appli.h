@@ -1,8 +1,9 @@
 // État de l'application, partagé entre les écrans, la 3D, les sons et la sauvegarde.
 #pragma once
 #include "rendu.h"
+#include "ligne.h"
 
-typedef enum { A_TITRE, A_SALON, A_AJOUT, A_FICHE, A_EDIT, A_MINIS, A_RECORDS, A_PARTIE } Ecran;
+typedef enum { A_TITRE, A_SALON, A_AJOUT, A_FICHE, A_EDIT, A_MINIS, A_RECORDS, A_PARTIE, A_LIGNE } Ecran;
 #define MAXPROFILS 8
 typedef struct { char nom[NOM_MAX * 4]; Avatar av; uint16_t parties, victoires; } Profil;
 typedef struct { char nom[NOM_MAX * 4]; int32_t v; } Record;
@@ -21,6 +22,11 @@ extern bool pause_, demo;
 
 // ── Sauvegarde ──
 void sauveLit(void); void sauveEcrit(void);
+// Le jeu en ligne a son propre fichier : le personnage choisi, l'adresse du serveur, et un jeton par personnage relié au site.
+typedef struct { uint32_t marque; int32_t moi; char serveur[96]; char jeton[MAXPROFILS][JETON]; } Jetons;
+extern Jetons J;
+#define SERVEUR "rzparty.fr"
+void jetonsEcrit(void);
 bool recordMieux(int mini, int v, int ancien);
 void recordTexte(int mini, int v, char *b, int n);
 

@@ -1,12 +1,13 @@
 .SUFFIXES:
 VERSION := $(shell cat version.txt)
 -include $(DEVKITARM)/3ds_rules
+PORTLIBS := $(DEVKITPRO)/portlibs/3ds
 TITRE := RzParty 3DS
 SOUS := Version $(VERSION) - Le jeu de fête entre copains
 AUTEUR := DidiKaria - NounoursCorp
 B := build$(SUF)
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
-CF := -std=gnu11 -O2 -Wall -mword-relocations -ffunction-sections -fdata-sections $(ARCH) -D__3DS__ -I$(CTRULIB)/include -DVERSION='"$(VERSION)"' $(DEF)
+CF := -std=gnu11 -O2 -Wall -mword-relocations -ffunction-sections -fdata-sections $(ARCH) -D__3DS__ -I$(CTRULIB)/include -I$(PORTLIBS)/include -DVERSION='"$(VERSION)"' $(DEF)
 SRC := $(wildcard source/*.c)
 OBJ := $(SRC:source/%.c=$(B)/%.o)
 ROM := romfs/scene.shbin romfs/texte.bcfnt romfs/titre.bcfnt
@@ -19,6 +20,6 @@ romfs/scene.shbin: source/scene.v.pica ; picasso -o $@ $<
 romfs/texte.bcfnt: gfx/fredoka.ttf ; mkbcfnt -s 17 -o $@ $<
 romfs/titre.bcfnt: gfx/fredoka-gras.ttf ; mkbcfnt -s 32 -o $@ $<
 $(B)/%.o: source/%.c $(wildcard source/*.h) version.txt | $(B) ; arm-none-eabi-gcc $(CF) -c $< -o $@
-$(B)/jeu.elf: $(OBJ) ; arm-none-eabi-gcc -specs=3dsx.specs $(ARCH) -Wl,--gc-sections $^ -L$(CTRULIB)/lib -lcitro2d -lcitro3d -lctru -lm -o $@
+$(B)/jeu.elf: $(OBJ) ; arm-none-eabi-gcc -specs=3dsx.specs $(ARCH) -Wl,--gc-sections $^ -L$(CTRULIB)/lib -L$(PORTLIBS)/lib -lmbedtls -lmbedx509 -lmbedcrypto -lcitro2d -lcitro3d -lctru -lm -o $@
 $(B)/jeu.smdh: gfx/icone.png version.txt | $(B) ; smdhtool --create "$(TITRE)" "$(SOUS)" "$(AUTEUR)" $< $@
 $(B)/jeu.3dsx: $(B)/jeu.elf $(B)/jeu.smdh $(ROM) $(wildcard romfs/*) ; 3dsxtool $(B)/jeu.elf $@ --smdh=$(B)/jeu.smdh --romfs=romfs

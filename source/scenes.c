@@ -9,7 +9,7 @@ enum { SC_ILE, SC_EDIT, SC_PLATEAU, SC_JARDIN, SC_ESCALIER, SC_GOBELETS, SC_TREM
 static Maille mCiel, mIle, mNuage, mScene, mBord, mPilier, mFeu, mJardin, mTaupe, mCouloir, mTable, mGobelet, mBalle, mTremplin, mPodium, mSocle, mTotem;
 static int scene = -1; static Camera cam, camV; static float tSc;
 
-typedef struct { Maille m, dodo; Avatar av; bool bot, pret; float x, y, z, ry, tx, ty, tz, tr, saut, penche, taille, tt; uint32_t vuFlash; bool dort, vu; } Pion;
+typedef struct { Maille m, dodo; Avatar av; uint32_t c1, c2; bool bot, pret; float x, y, z, ry, tx, ty, tz, tr, saut, penche, taille, tt; uint32_t vuFlash; bool dort, vu; } Pion;
 static Pion pi[MAXJ], pe; static int nPi;
 static const Avatar FIGURANTS[4] = {{7, 2, 0, 0, 0, 1, 0, 1}, {0, 2, 3, 1, 1, 2, 0, 0}, {4, 8, 1, 5, 0, 3, 0, 3}, {9, 5, 2, 0, 5, 8, 4, 0}};   // sur l'île tant que personne ne joue
 
@@ -65,7 +65,8 @@ void scFin(void) { Maille *l[] = {&mCiel, &mIle, &mNuage, &mScene, &mBord, &mPil
 
 // ───────────── Avatars ─────────────
 static void prepare(Pion *p, const Avatar *a, bool bot) {
-	if (p->pret && !memcmp(&p->av, a, sizeof *a) && p->bot == bot) return;
+	if (p->pret && !memcmp(&p->av, a, sizeof *a) && p->bot == bot && p->c1 == teinte(a->corps) && p->c2 == teinte(a->accent)) return;
+	p->c1 = teinte(a->corps); p->c2 = teinte(a->accent);
 	fLibere(&p->m); fLibere(&p->dodo); p->m = avatarMaille(a, bot, false); p->av = *a; p->bot = bot; if (!p->pret) { p->taille = 0; p->tt = 1; } p->pret = true;
 }
 void scOublie(void) { for (int i = P.n; i < MAXJ; i++) if (pi[i].pret) { fLibere(&pi[i].m); fLibere(&pi[i].dodo); pi[i].pret = false; } }
@@ -74,7 +75,7 @@ static float rangee(int k, int n) { float e = fminf(1.25f, 7.6f / n); return (k 
 
 static int bonneScene(void) {
 	if (ecran == A_EDIT || (ecran == A_FICHE && fiche >= 0)) return SC_EDIT;
-	if (ecran != A_PARTIE) return SC_ILE;
+	if (ecran != A_PARTIE || (P.enLigne && LG.autre)) return SC_ILE;
 	if (P.etape == ET_PODIUM) return SC_PODIUM;
 	if (P.etape == ET_RESULTATS) return SC_PLATEAU;
 	switch (P.m.id) { case MG_TAUPES: return SC_JARDIN; case MG_ESCALIER: return SC_ESCALIER; case MG_GOBELETS: return SC_GOBELETS; case MG_TREMPLIN: return SC_TREMPLIN; default: return SC_PLATEAU; }
@@ -87,8 +88,8 @@ static float hautPilier(int i) {
 }
 void scMaj(float dt) {
 	int n = bonneScene(); if (n != scene) { scene = n; tSc = 0; } const Mini *m = &P.m; int h = partieHumain(&P);
-	nPi = P.n || ecran != A_TITRE ? P.n : 4;
-	for (int i = 0; i < nPi; i++) { if (P.n) prepare(&pi[i], &P.j[i].av, P.j[i].bot); else prepare(&pi[i], &FIGURANTS[i], false); pi[i].vu = false; pi[i].tt = 1; pi[i].penche *= 1 - fminf(1, dt * 8); }
+	bool seul = !P.n && ecran == A_LIGNE && S.nProfils; nPi = P.n ? P.n : seul ? 1 : ecran == A_TITRE ? 4 : 0;
+	for (int i = 0; i < nPi; i++) { if (P.n) prepare(&pi[i], &P.j[i].av, P.j[i].bot); else prepare(&pi[i], seul ? &S.p[J.moi].av : &FIGURANTS[i], false); pi[i].vu = false; pi[i].tt = 1; pi[i].penche *= 1 - fminf(1, dt * 8); }
 	Camera c = {0, 2.5f, 8.2f, 0, 1.25f, 0, 38};
 	switch (scene) {
 		case SC_ILE: for (int i = 0; i < nPi; i++) { float a = nPi > 1 ? -1.05f + 2.1f * i / (nPi - 1) : 0; va(i, sinf(a) * 3.1f, 0, .2f + cosf(a) * 1.5f, a * .35f); } c = (Camera){sinf(temps * .23f) * 1.4f, 2.4f, 8.6f, 0, 1.55f, 0, 35}; break;
@@ -130,7 +131,7 @@ static void dessinePion(const Pion *p, int i, bool ombre) {
 	C3D_Mtx m; Mtx_Identity(&m); Mtx_Translate(&m, p->x, y, p->z, true); Mtx_RotateY(&m, p->ry, true); if (p->penche) { if (scene == SC_TREMPLIN) { Mtx_Translate(&m, 0, .5f, 0, true); Mtx_RotateX(&m, -p->penche, true); Mtx_Translate(&m, 0, -.5f, 0, true); } else Mtx_RotateZ(&m, p->penche, true); }
 	Mtx_Scale(&m, s * (2 - ec), s * ec, s * (2 - ec)); rMaille(&p->m, &m, 0xFFFFFF, 1, scene == SC_EDIT ? .014f : .026f);
 }
-static uint32_t coulJ(int i) { return PALETTE[P.j[i].av.corps % NB_COULEURS]; }
+static uint32_t coulJ(int i) { return teinte(P.j[i].av.corps); }
 void scDessine(float iod) {
 	const Mini *m = &P.m; bool jeu = ecran == A_PARTIE && P.etape == ET_JEU; rVue(&camV, iod); C3D_Mtx q;
 	bool nuit = scene == SC_PLATEAU || scene == SC_PODIUM; q = pose(camV.x, 0, camV.z, 0, 1); if (scene != SC_GOBELETS) rMaille(&mCiel, &q, nuit ? 0x86A6F0 : 0xFFFFFF, 1, 0);
@@ -148,7 +149,7 @@ void scDessine(float iod) {
 			for (int i = 0; i < P.n; i++) if (P.participe[i]) { float l = fminf(1.15f, 6.2f / nb); q = pose(0, 0, (k++ - (nb - 1) / 2.f) * l, 0, 1); Mtx_Scale(&q, 1, 1, l * .975f / .78f); rMaille(&mCouloir, &q, melange(coulJ(i), 0xFFFFFF, .35f), 1, 0); }
 			Mtx_Identity(&q); Mtx_Translate(&q, 12 * .72f + .86f, 12 * .38f, 0, true); Mtx_Scale(&q, 1.02f, 12 * .38f, nb * fminf(1.15f, 6.2f / nb) / .94f); rMaille(&mPilier, &q, SOLEIL, 1, .03f); break; }
 		case SC_GOBELETS: { q = pose(0, 0, 0, 0, 1); rMaille(&mTable, &q, 0xFFFFFF, 1, .03f); int n = jeu ? m->gobelets : 3; float e = n > 4 ? 1.4f : 1.55f;
-			float leve = 0; if (jeu && m->phase == GOB_MONTRE) { float t = 2400 - (float)(m->finPhase - m->t); leve = lisse((t - 200) / 300) * (1 - lisse((t - 1600) / 350)); } if (jeu && m->phase == GOB_REVELE) leve = lisse((2300 - (float)(m->finPhase - m->t)) / 300);
+			float leve = 0; if (jeu && m->phase == GOB_MONTRE) { float t = 2400 - (float)reste(m->finPhase, m->t); leve = lisse((t - 200) / 300) * (1 - lisse((t - 1600) / 350)); } if (jeu && m->phase == GOB_REVELE) leve = lisse((2300 - (float)reste(m->finPhase, m->t)) / 300);
 			for (int g = 0; g < n; g++) { float z = 0, x = jeu ? gobeletX(m, g, &z) : g; x = (x - (n - 1) / 2.f) * e; z *= .85f; bool b = jeu && g == m->balle; float l = b ? leve * 1.25f : 0; rOmbre(x, 0, z, .66f, 1); if (b && leve > .02f) { C3D_Mtx s = pose(x, .27f, z, 0, 1); rMaille(&mBalle, &s, 0xFFFFFF, 1, .025f); } q = pose(x, l, z - l * .25f, 0, 1); rMaille(&mGobelet, &q, 0xFFFFFF, 1, .028f); }
 			return; }
 		case SC_TREMPLIN: q = pose(0, 0, 0, 0, 1); rMaille(&mTremplin, &q, 0xFFFFFF, 1, .035f); break;
@@ -175,21 +176,26 @@ static void confettis(void) { static const uint32_t C[6] = {0xF0483E, 0xFFC83D, 
 void scPar_dessus(void) {
 	const Mini *m = &P.m; char b[80];
 	if (ecran == A_TITRE) { float o = sinf(temps * 2) * 2; titre(200, 12 + o, 62, SOLEIL, 1, "RzParty"); titre(200, 73 + o, 21, BLANC, 1, "Le jeu de fête, sur 3DS");  return; }
-	if (ecran == A_SALON || ecran == A_AJOUT || ecran == A_MINIS) { titre(200, 8, 32, BLANC, 1, "Le salon"); if (!P.n) texte(200, 50, 17, ENCRE, 1, "Ajoute au moins deux joueurs pour commencer"); return; }
+	if (ecran == A_SALON || ecran == A_AJOUT || (ecran == A_MINIS && !P.enLigne)) { titre(200, 8, 32, BLANC, 1, "Le salon"); if (!P.n) texte(200, 50, 17, ENCRE, 1, "Ajoute au moins deux joueurs pour commencer"); return; }
 	if (ecran == A_RECORDS) { titre(200, 8, 32, BLANC, 1, "Les records"); return; }
 	if (ecran == A_FICHE && fiche >= 0 && fiche < P.n) { titre(200, 8, 30, BLANC, 1, "%s", P.j[fiche].nom); return; }
+	if (ecran == A_LIGNE) {
+		if (LG.etat == LG_SALON && P.enLigne) { titre(200, 6, 20, BLANC, 1, "Salon"); titre(200, 26, 54, SOLEIL, 1, "%s", LG.code); char q[140]; snprintf(q, sizeof q, "Tes amis tapent ce code sur %s", J.serveur); float l = largeur(14, q) + 22; arrondi(200 - l / 2, 86, l, 22, 11, ENCRE); texte(200, 89, 14, BLANC, 1, "%s", q); }
+		else titre(200, 8, 32, BLANC, 1, "Jouer en ligne"); return; }
 	if (ecran != A_PARTIE) return;
+	if (P.enLigne && LG.etat == LG_REPRISE) { titre(200, 100, 24, 0xFFB3A8, 1, "Je reprends ta place..."); }
+	if (P.enLigne && LG.autre) { titre(200, 8, 28, SOLEIL, 1, "%s", LG.nomMini[0] ? LG.nomMini : "Partie en cours"); return; }
 	int h = partieHumain(&P);
 	switch (P.etape) {
 		case ET_REGLES: titre(200, 5, 36, SOLEIL, 1, "%s", FICHES[m->id].nom); break;
 		case ET_PASSE: titre(200, 40, 30, BLANC, 1, "%s%s !", autour(P.j[h].nom), P.j[h].nom); break;
-		case ET_DECOMPTE: { int s = (P.finEtape - P.t + 999) / 1000; float f = fmodf((P.finEtape - P.t) / 1000.f, 1); titre(200, 70 - f * 14, 72 + f * 28, SOLEIL, 1, "%d", s < 1 ? 1 : s); break; }
+		case ET_DECOMPTE: { int s = (reste(P.finEtape, P.t) + 999) / 1000; float f = fmodf((reste(P.finEtape, P.t)) / 1000.f, 1); titre(200, 70 - f * 14, 72 + f * 28, SOLEIL, 1, "%d", s < 1 ? 1 : s); break; }
 		case ET_JEU:
 			switch (m->id) {
 				case MG_DEGAINE: snprintf(b, sizeof b, "Manche %d sur 3", m->tour); bandeau(b, COUL_MINI[0]); if (m->phase == DEG_GO) { titre(82, 40, 56, 0x7CF29B, 1, "GO !"); titre(318, 40, 56, 0x7CF29B, 1, "GO !"); } break;
 				case MG_CALCUL: bandeau("Résous un maximum de calculs", COUL_MINI[1]); if (h >= 0) titre(200, 38, 44, BLANC, 1, "%s", m->q.texte); break;
 				case MG_COULEURS: bandeau("Quelle est la couleur de l'ENCRE ?", COUL_MINI[5]); if (h >= 0) { static const uint32_t K[5] = {0xF0483E, 0x2F7BEF, 0x2DB866, 0xF2B705, 0x9257E8}; float l = 190; arrondi(200 - l / 2, 38, l, 46, 14, BLANC); texte(200, 42, 36, K[m->c.encre], 1, "%s", NOMS_COULEURS[m->c.mot]); } break;
-				case MG_TAUPES: snprintf(b, sizeof b, "%d", (int)((m->fin - m->t + 999) / 1000)); bandeau(b, COUL_MINI[2]); break;
+				case MG_TAUPES: snprintf(b, sizeof b, "%d", (int)((reste(m->fin, m->t) + 999) / 1000)); bandeau(b, COUL_MINI[2]); break;
 				case MG_CHRONO: { char q[16]; secondes(q, 16, m->cible); snprintf(b, sizeof b, "Manche %d sur 3   Objectif : %s", m->tour, q); bandeau(b, COUL_MINI[3]); arrondi(118, 38, 164, 48, 14, ENCRE); int t = m->phase == CH_COURSE ? m->t - m->depart : 0;
 					if (m->phase == CH_COURSE && t > D_CHRONO_VISIBLE) titre(200, 45, 34, 0x5C6C96, 1, "?,?? s"); else if (m->phase == CH_RESULTAT) titre(200, 45, 34, SOLEIL, 1, "%s", q); else { secondes(q, 16, t); titre(200, 45, 34, 0x7CF29B, 1, "%s", q); } break; }
 				case MG_ESCALIER: snprintf(b, sizeof b, m->phase == ESC_REVELE ? "Les choix !" : "Même choix : personne n'avance !"); bandeau(b, COUL_MINI[4]); break;

@@ -99,7 +99,7 @@ static void motif(int m, uint32_t c, uint32_t cb) {
 		fEchelle(1, 1, .35f); fSphere(P[k][2], 8, 6); fRend(); }
 }
 Maille avatarMaille(const Avatar *a, bool bot, bool dort) {
-	uint32_t c = PALETTE[a->corps % NB_COULEURS], ac = PALETTE[a->accent % NB_COULEURS]; forme = a->forme;
+	uint32_t c = teinte(a->corps), ac = teinte(a->accent); forme = a->forme;
 	fDebut(); corps(c); if (a->motif) motif(a->motif, ac, c); figure(a, dort); if (a->chapeau) chapeau(a->chapeau, ac); if (a->extra) accessoire(a->extra, ac, c);
 	if (bot) { fCouleur(ENCRE); EN(-.1f, top + .06f, 0) { fTourneZ(.35f); fCylindre(.012f, .012f, .16f, 6, false); } fBord(true); fCouleur(0xFFC83D); EN(-.13f, top + .14f, 0) fSphere(.038f, 8, 6); fBord(false); }
 	return fFin();

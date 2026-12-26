@@ -9,7 +9,8 @@
 #define NOM_MAX 13
 
 typedef struct { uint8_t corps, accent, forme, yeux, bouche, chapeau, extra, motif; } Avatar;
-enum { NB_COULEURS = 13, NB_FORMES = 4, NB_YEUX = 7, NB_BOUCHES = 7, NB_CHAPEAUX = 10, NB_EXTRAS = 6, NB_MOTIFS = 4 };
+enum { NB_COULEURS = 13, LIBRE = 13,        // LIBRE + n : couleur sur mesure n (joueurs en ligne)
+	 NB_FORMES = 4, NB_YEUX = 7, NB_BOUCHES = 7, NB_CHAPEAUX = 10, NB_EXTRAS = 6, NB_MOTIFS = 4 };
 
 typedef enum { MG_DEGAINE, MG_CALCUL, MG_TAUPES, MG_CHRONO, MG_ESCALIER, MG_COULEURS, MG_GOBELETS, MG_TREMPLIN, NB_MG } MiniId;
 typedef enum { FACILE, MOYEN, DIFFICILE } Difficulte;
@@ -83,12 +84,16 @@ typedef struct {
 	uint32_t alea;
 	// valeurs de la manche pour les records
 	bool record[MAXJ];
+	// en ligne : la partie suit le serveur (voir ligne.c), le moteur ne décide plus de rien
+	bool enLigne; int moi;              // moi : ma place dans j, ou -1
 } Partie;
+static inline uint32_t reste(uint32_t fin, uint32_t t) { return fin > t ? fin - t : 0; }
 
 float hasard(uint32_t *g);
 int entier(uint32_t *g, int min, int max);
 Avatar avatarHasard(uint32_t *g);
 
+void partieRangs(Partie *P);            // rang du podium, d'après gagnant et score
 void partieReglages(Partie *P);                          // réglages par défaut
 int  partieAjoute(Partie *P, const char *nom, Avatar av, bool bot, int perso, int profil);
 void partieRetire(Partie *P, int i);

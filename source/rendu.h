@@ -43,7 +43,8 @@ C3D_Mtx pose(float x, float y, float z, float ry, float s);
 extern C3D_RenderTarget *cGauche, *cDroite, *cBas;
 
 // ── Avatars ──
-extern const uint32_t PALETTE[NB_COULEURS];
+extern const uint32_t PALETTE[NB_COULEURS]; extern uint32_t COULEURS_LIBRES[2 * MAXJ + 2];
+static inline uint32_t teinte(int c) { return c < NB_COULEURS ? PALETTE[c] : COULEURS_LIBRES[(c - LIBRE) % (2 * MAXJ + 2)]; }
 Maille avatarMaille(const Avatar *a, bool bot, bool dort);
 #define ENCRE 0x1E2A4A
 #define PI_F 3.14159265f

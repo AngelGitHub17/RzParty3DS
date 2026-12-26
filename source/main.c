@@ -1,5 +1,6 @@
 // RzParty 3DS - DidiKaria, NounoursCorp
 #include "appli.h"
+#include "liaison.h"
 #include <stdlib.h>
 #include <string.h>
 Partie P; float temps;
@@ -9,7 +10,7 @@ u32 __stacksize__ = 128 * 1024;
 #endif
 int main(void) {
 	gfxInitDefault(); gfxSet3D(true); romfsInit(); cfguInit(); C3D_Init(0x80000); C2D_Init(8192); C2D_Prepare();
-	rInit(); uiInit(); partieReglages(&P); sauveLit(); scInit(); sonInit();
+	rInit(); uiInit(); partieReglages(&P); sauveLit(); scInit(); sonInit(); ligneDebut(&P);
 	u64 av = osGetTime(); u32 reste = 0;
 	while (aptMainLoop()) {
 		u64 t = osGetTime(); u32 ms = t - av; av = t; if (ms > 100) ms = 100;
@@ -22,7 +23,8 @@ int main(void) {
 		robot(ms);
 #endif
 		if (ecran == A_TITRE && (E.bas & KEY_START)) break;
-		if (ecran == A_PARTIE && !pause_) { reste += ms; while (reste >= 8) { partieAvance(&P, 8); reste -= 8; } }
+		ligneMaj((uint32_t)t);
+		if (ecran == A_PARTIE && !pause_ && !P.enLigne) { reste += ms; while (reste >= 8) { partieAvance(&P, 8); reste -= 8; } }
 		ecranAvant(); scMaj(dt); sonMaj(dt);
 		float relief = osGet3DSliderState() * .22f;
 		C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
@@ -33,5 +35,6 @@ int main(void) {
 		}
 		C3D_FrameEnd(0);
 	}
-	sonFin(); scFin(); rFin(); C2D_Fini(); C3D_Fini(); cfguExit(); romfsExit(); gfxExit(); return 0;
+	if (P.enLigne) ligneQuitte();
+	lieFin(); sonFin(); scFin(); rFin(); C2D_Fini(); C3D_Fini(); cfguExit(); romfsExit(); gfxExit(); return 0;
 }
