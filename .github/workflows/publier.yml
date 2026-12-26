@@ -48,11 +48,14 @@ jobs:
         id: paquet
         run: python3 outils/publier.py prepare
 
+      # Copie de secours, facultative : le quota de stockage du compte peut être plein.
       - uses: actions/upload-artifact@v4
         if: steps.paquet.outputs.faire == 'oui'
+        continue-on-error: true
         with:
           name: RzParty3DS-${{ steps.paquet.outputs.version }}
           path: sortie/
+          retention-days: 3
 
       - name: Créer la release
         if: steps.paquet.outputs.faire == 'oui' && (github.event_name == 'workflow_dispatch' || steps.paquet.outputs.premiere == 'non')
