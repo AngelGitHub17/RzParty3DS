@@ -2,8 +2,9 @@
 #pragma once
 #include "rendu.h"
 #include "ligne.h"
+#include "sansfil.h"
 
-typedef enum { A_TITRE, A_SALON, A_AJOUT, A_FICHE, A_EDIT, A_MINIS, A_RECORDS, A_PARTIE, A_LIGNE } Ecran;
+typedef enum { A_TITRE, A_SALON, A_AJOUT, A_FICHE, A_EDIT, A_MINIS, A_RECORDS, A_PARTIE, A_LIGNE, A_SANSFIL } Ecran;
 #define MAXPROFILS 8
 typedef struct { char nom[NOM_MAX * 4]; Avatar av; uint16_t parties, victoires; } Profil;
 typedef struct { char nom[NOM_MAX * 4]; int32_t v; } Record;
@@ -15,6 +16,7 @@ typedef struct {
 extern Sauvegarde S;
 extern Partie P;
 extern Ecran ecran;
+static inline bool distant(void) { return P.enLigne || P.reseau; }                          // chacun sa console
 extern float temps;                     // secondes depuis le lancement
 extern int fiche;                       // joueur ou profil ouvert
 extern Avatar avEdit;
@@ -31,7 +33,7 @@ bool recordMieux(int mini, int v, int ancien);
 void recordTexte(int mini, int v, char *b, int n);
 
 // ── Sons ──
-enum { S_CLIC, S_VALIDE, S_RETOUR, S_JUSTE, S_FAUX, S_BIP, S_GO, S_TAPE, S_VIDE, S_DORE, S_TAUPE, S_SAUT, S_CHUTE, S_GLISSE, S_MARCHE, S_BLOQUE, S_TIC, S_MANCHE, S_COEUR, S_BRAVO, NB_SONS };
+enum { S_CLIC, S_VALIDE, S_RETOUR, S_JUSTE, S_FAUX, S_BIP, S_GO, S_TAPE, S_VIDE, S_DORE, S_TAUPE, S_SAUT, S_CHUTE, S_GLISSE, S_MARCHE, S_BLOQUE, S_TIC, S_MANCHE, S_COEUR, S_BRAVO, S_DECLIC, S_PLOUF, S_PAS, NB_SONS };
 enum { M_AUCUNE = -1, M_MENU, M_JEU, M_PODIUM, NB_MUS };
 void sonInit(void); void sonFin(void); void sonMaj(float dt);
 void son(int s, float vol, float ton);

@@ -73,3 +73,6 @@ sfx('manche',suite([(0,72),(.12,76),(.24,79),(.36,84),(.36,76)],.9),.85); sfx('c
 v=np.zeros(int(2.6*F)); 
 for _ in range(420): i=int(rng.beta(1.4,2.2)*2.3*F); s=claque(rng.uniform(.3,1)); v[i:i+len(s)]+=s
 sfx('bravo',v+np.r_[suite([(0,72),(.13,76),(.26,79),(.42,84),(.42,79),(.42,76)],1.3)*3,np.zeros(len(v))][:len(v)],.9)
+t=T(.16); sfx('declic',np.r_[rng.randn(int(.012*F))*np.linspace(1,.2,int(.012*F)),np.zeros(int(.045*F)),rng.randn(int(.02*F))*np.linspace(.8,0,int(.02*F)),np.zeros(400)],.7)
+t=T(.7); b=np.convolve(rng.randn(len(t)),np.ones(9)/9,'same'); sfx('plouf',b*np.exp(-t*7)*np.minimum(1,t/.01)*1.6+np.sin(2*np.pi*(150*t+90*t*t))*np.exp(-t*16)*.8+np.sin(2*np.pi*np.cumsum(500+900*((t*9)%1))/F)*np.exp(-t*6)*.12,.8)
+t=T(.09); sfx('pas',np.sin(2*np.pi*(190*t-500*t*t))*np.exp(-t*50)+np.convolve(rng.randn(len(t)),np.ones(4)/4,'same')*np.exp(-t*90)*.4,.6)

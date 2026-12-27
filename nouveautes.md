@@ -2,6 +2,17 @@
 
 La partie de chaque version sert de texte à sa release.
 
+## 0.3.0
+
+On joue à plusieurs 3DS, sans Internet, avec deux fois plus de mini-jeux.
+
+- **Plusieurs 3DS** : une console crée le salon, les autres le rejoignent en sans-fil local. Jusqu'à 8 joueurs, chacun sa console, bots compris.
+- Une console s'éteint ou s'éloigne ? Un bot joue à sa place, et le joueur la reprend s'il revient à portée.
+- **8 nouveaux mini-jeux** : Labyrinthe, Coup d'œil, Va-et-vient, Ruée vers l'Ouest, Liane folle, Photo souvenir, Ressort et Tour de cadeaux. Il y en a 16 en tout, aussi en ligne.
+- Un décor 3D pour chacun, et trois nouveaux bruitages.
+- Les mini-jeux et les records tiennent sur deux pages (boutons L et R).
+- Personnages, records et réglages de la version précédente sont repris.
+
 ## 0.2.0
 
 RzParty 3DS rejoint rzparty.fr : la console joue avec les PC et les téléphones.

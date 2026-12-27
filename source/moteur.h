@@ -12,7 +12,8 @@ typedef struct { uint8_t corps, accent, forme, yeux, bouche, chapeau, extra, mot
 enum { NB_COULEURS = 13, LIBRE = 13,        // LIBRE + n : couleur sur mesure n (joueurs en ligne)
 	 NB_FORMES = 4, NB_YEUX = 7, NB_BOUCHES = 7, NB_CHAPEAUX = 10, NB_EXTRAS = 6, NB_MOTIFS = 4 };
 
-typedef enum { MG_DEGAINE, MG_CALCUL, MG_TAUPES, MG_CHRONO, MG_ESCALIER, MG_COULEURS, MG_GOBELETS, MG_TREMPLIN, NB_MG } MiniId;
+typedef enum { MG_DEGAINE, MG_CALCUL, MG_TAUPES, MG_CHRONO, MG_ESCALIER, MG_COULEURS, MG_GOBELETS, MG_TREMPLIN,
+	MG_LABYRINTHE, MG_COUPDOEIL, MG_VAETVIENT, MG_BANDITS, MG_LIANE, MG_PHOTO, MG_RESSORT, MG_CADEAUX, NB_MG } MiniId;
 typedef enum { FACILE, MOYEN, DIFFICILE } Difficulte;
 typedef enum { EQUILIBRE, AGRESSIF, PRECIS, GLITCH, NB_PERSOS } Perso;
 typedef enum { REGLE_VIES, REGLE_SCORE } Regle;
@@ -23,6 +24,7 @@ extern const FicheMini FICHES[NB_MG];
 extern const char *NOMS_BOTS[NB_PERSOS][4];
 extern const char *NOMS_PERSOS[NB_PERSOS];
 
+enum { SEUL, HOTE, INVITE };           // Partie.reseau
 typedef struct {
 	char nom[NOM_MAX * 4];
 	Avatar av;
@@ -38,7 +40,14 @@ enum { DEG_RIEN, DEG_TEMPS, DEG_FAUX, DEG_RATE };
 enum { CH_PRET, CH_COURSE, CH_RESULTAT };
 enum { ESC_CACHE, ESC_CHOIX, ESC_REVELE };
 enum { GOB_MONTRE, GOB_MELANGE, GOB_CHOIX, GOB_REVELE };
-enum { TR_PRET, TR_COURSE, TR_RESULTAT };
+enum { TR_PRET, TR_COURSE, TR_RESULTAT };          // Tremplin, Liane, Photo et Ressort
+enum { CO_MONTRE, CO_REPOND, CO_REVELE };            // Coup d'œil et Va-et-vient
+enum { VERS_HAUT, VERS_DROITE, VERS_BAS, VERS_GAUCHE };   // le bit 1 << sens est ouvert dans une case du labyrinthe
+#define LAB 9
+#define FENETRES 8
+#define CADEAUX 14
+typedef struct { uint8_t genre, x, y, coul, taille; } Forme;                    // x, y : pourcentages ; taille : centièmes
+typedef struct { int16_t b[CADEAUX + 1][2]; int8_t nb; bool fini, tombe; uint32_t nait; } Tour;   // b : bords en dixièmes ; nb : cadeaux posés
 
 #define TROUS 9
 #define MARCHES 12
@@ -49,7 +58,7 @@ typedef struct { char texte[40]; int reponse; bool fois; } Question;
 typedef struct { uint8_t mot, encre, choix[4]; } Couleurs;
 
 typedef struct {
-	int id, phase, tour;
+	int id, phase, tour, phase0;
 	uint32_t t, finPhase, fin;          // t : temps écoulé depuis le début de la manche (ms)
 	bool fini, joue[MAXJ];              // joue : participe à ce passage
 	double pts[MAXJ], dep[MAXJ];        // classement : le plus de points, puis le plus petit départage
@@ -67,6 +76,14 @@ typedef struct {
 	int cible; uint32_t depart; int appui[MAXJ]; int total[MAXJ]; int essai[MAXJ], essaiMin[MAXJ];   // essaiMin : plus petit écart au Chrono
 	// Escalier
 	int hauteur[MAXJ], choix[MAXJ]; bool coince[MAXJ]; int aQui;
+	// Liane, Photo, Ressort
+	float f0, accel; int pic, large, nFaux; int16_t faux[6][2];
+	// Labyrinthe
+	uint8_t cases[LAB * LAB], dist[LAB * LAB], px[MAXJ], py[MAXJ]; uint32_t arrive[MAXJ], pas[MAXJ]; int nArr;
+	// Coup d'œil, Va-et-vient
+	Forme formes[32]; int nFormes, demande, depart0, nMouv, mouv; bool sort; uint32_t mouvA; int dedans;
+	// Tour de cadeaux
+	Tour tours[MAXJ];
 	// Gobelets
 	int gobelets, nEch, msEch, balle, reponse; uint8_t ech[12][2]; int8_t gOk[MAXJ][4]; uint32_t gT[MAXJ][4];
 } Mini;
@@ -86,6 +103,8 @@ typedef struct {
 	bool record[MAXJ];
 	// en ligne : la partie suit le serveur (voir ligne.c), le moteur ne décide plus de rien
 	bool enLigne; int moi;              // moi : ma place dans j, ou -1
+	// à plusieurs consoles en sans-fil : l'hôte fait tourner le moteur, les autres affichent ce qu'il envoie (partage.c)
+	uint8_t reseau; bool pret[MAXJ];
 } Partie;
 static inline uint32_t reste(uint32_t fin, uint32_t t) { return fin > t ? fin - t : 0; }
 
@@ -106,9 +125,20 @@ int  partieHumain(const Partie *P);                      // joueur qui tient la 
 int  partieHumainsEnVie(const Partie *P);
 void partieJoue(Partie *P, int joueur, int valeur);      // action du joueur dans le mini-jeu
 
+void partieJoueA(Partie *P, int joueur, int valeur, int mesure);   // même chose, avec le temps mesuré sur la console du joueur
+void partiePret(Partie *P, int joueur);
+void partieDevientBot(Partie *P, int joueur);            // joueur parti : un bot le remplace
+void partieVue(Partie *P);                               // recalcule ce qui dépend du joueur local (sa question)
+void labDistances(Mini *m);                               // cases jusqu'à la sortie
+bool labPasse(Mini *m, int joueur, int sens);            // un pas ; faux s'il y a un mur
+bool minuteur(int mini);                                 // mini-jeux « un seul appui au bon moment »
+int pointsAppui(const Mini *m, int t);                   // t < 0 : pas d'appui
+float lianeAngle(int t, int periode); float ressortHaut(const Mini *m, float t); float sourire(const Mini *m, int t);
+int dureeAppui(const Mini *m);
+int cadeauCentre(int k, int t);                          // en dixièmes
 float gobeletX(const Mini *m, int gobelet, float *z);    // position pendant le mélange
 int tremplinMetres(int t, int rampe);
 #define TREMPLIN_MARGE 1200
 extern const char *NOMS_COULEURS[5];
 // Durées (ms)
-enum { D_DECOMPTE = 3000, D_CALCUL = 35000, D_COULEURS = 35000, D_TAUPES = 30000, D_CHRONO_VISIBLE = 3000 };
+enum { D_DECOMPTE = 3000, D_CALCUL = 35000, D_COULEURS = 35000, D_TAUPES = 30000, D_LAB = 45000, D_CADEAUX = 55000, D_CHRONO_VISIBLE = 3000 };

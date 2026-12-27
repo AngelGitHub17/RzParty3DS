@@ -24,7 +24,8 @@ int main(void) {
 #endif
 		if (ecran == A_TITRE && (E.bas & KEY_START)) break;
 		ligneMaj((uint32_t)t);
-		if (ecran == A_PARTIE && !pause_ && !P.enLigne) { reste += ms; while (reste >= 8) { partieAvance(&P, 8); reste -= 8; } }
+		sfMaj(ms);
+		if (P.reseau ? P.reseau == HOTE && G.enPartie : ecran == A_PARTIE && !pause_ && !P.enLigne) { reste += ms; while (reste >= 8) { partieAvance(&P, 8); reste -= 8; } }
 		ecranAvant(); scMaj(dt); sonMaj(dt);
 		float relief = osGet3DSliderState() * .22f;
 		C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
@@ -36,5 +37,5 @@ int main(void) {
 		C3D_FrameEnd(0);
 	}
 	if (P.enLigne) ligneQuitte();
-	lieFin(); sonFin(); scFin(); rFin(); C2D_Fini(); C3D_Fini(); cfguExit(); romfsExit(); gfxExit(); return 0;
+	sfFin(); lieFin(); sonFin(); scFin(); rFin(); C2D_Fini(); C3D_Fini(); cfguExit(); romfsExit(); gfxExit(); return 0;
 }

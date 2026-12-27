@@ -8,7 +8,7 @@ static void bouge(Partie *P, uint32_t *g) {              // un humain qui appuie
 	int h = partieHumain(P); if (h < 0) return; Mini *m = &P->m;
 	if (P->etape != ET_JEU) { if (hasard(g) < .05f) partieSuite(P); return; }
 	if (m->id == MG_ESCALIER && m->phase == ESC_CACHE) { partieSuite(P); return; }
-	if (hasard(g) < .02f) partieJoue(P, h, m->id == MG_CALCUL ? m->q.reponse : m->id == MG_COULEURS ? m->c.encre : m->id == MG_ESCALIER ? entier(g, 1, 3) : entier(g, 0, 8));
+	if (hasard(g) < .02f) partieJoue(P, h, m->id == MG_CALCUL ? m->q.reponse : m->id == MG_COULEURS ? m->c.encre : m->id == MG_ESCALIER ? entier(g, 1, 3) : m->id == MG_LABYRINTHE ? entier(g, 0, 3) : entier(g, 0, 8));
 }
 int main(void) {
 	uint32_t g = 42; int manches = 0, parMini[NB_MG] = {0}; double duree[NB_MG] = {0};
@@ -16,10 +16,12 @@ int main(void) {
 		Partie P; partieReglages(&P); P.alea = e + 1; int hum = e % 5, n = 2 + e % 7;
 		for (int i = 0; i < n; i++) if (i < hum) partieAjoute(&P, "Moi", avatarHasard(&g), false, 0, i); else partieAjouteBot(&P);
 		for (int a = 0; a < n; a++) for (int b = 0; b < a; b++) assert(!P.j[a].bot || strcmp(P.j[a].nom, P.j[b].nom));
-		P.regle = e & 1; P.diff = e % 3; P.viesDepart = 3; if (e % 11 == 0) { memset(P.choisis, 0, sizeof P.choisis); P.choisis[e % NB_MG] = true; }
+		if (e % 4 == 3) { P.reseau = HOTE; P.moi = hum ? 0 : -1; } P.regle = e & 1; P.diff = e % 3; P.viesDepart = 3; if (e % 11 == 0) { memset(P.choisis, 0, sizeof P.choisis); P.choisis[e % NB_MG] = true; }
 		partieLance(&P, e * 77 + 5); int k = 0, av = 0; uint32_t deb = 0; Etape prec = 99;
 		while (P.etape != ET_PODIUM) {
 			bouge(&P, &g); partieAvance(&P, 16); assert(++k < 6000000);
+			if (P.reseau && k == 4000 && hum > 1) partieDevientBot(&P, 1);
+			partieVue(&P);
 			if (P.etape != prec) {
 				if (P.etape == ET_JEU) deb = P.t;
 				if (prec == ET_JEU) duree[P.m.id] += P.t - deb;
@@ -27,7 +29,7 @@ int main(void) {
 					for (int i = 0; i < P.n; i++) if (P.participe[i]) { part++; assert(P.place[i] >= 0 && P.place[i] < P.n); prem += P.place[i] == 0; perd += P.gain[i] < 0;
 						for (int z = 0; z < P.n; z++) if (P.participe[z]) assert((P.place[i] < P.place[z]) == (P.m.pts[i] > P.m.pts[z] || (P.m.pts[i] == P.m.pts[z] && P.m.pts[i] && P.m.dep[i] < P.m.dep[z]))); }
 					assert(prem >= 1 && part >= 2); if (P.regle == REGLE_VIES) assert(perd < part && (prem == part || perd > 0)); }
-				if (P.etape == ET_JEU && P.nHum > 1 && P.m.id != MG_ESCALIER) { int h = 0; for (int i = 0; i < P.n; i++) h += P.m.joue[i] && !P.j[i].bot; assert(h == 1); }
+				if (P.etape == ET_JEU && P.nHum > 1 && P.m.id != MG_ESCALIER && !P.reseau) { int h = 0; for (int i = 0; i < P.n; i++) h += P.m.joue[i] && !P.j[i].bot; assert(h == 1); }
 				prec = P.etape; }
 		}
 		int gag = 0; for (int i = 0; i < P.n; i++) { gag += P.gagnant[i]; assert(P.gagnant[i] == (P.rang[i] == 0)); } assert(gag >= 1);

@@ -7,7 +7,8 @@
 #include <string.h>
 
 Ligne LG;
-const char *IDS[NB_MG] = {"reflexes", "calcul", "taupes", "chrono", "escalier", "stroop", "gobelets", "tremplin"};
+const char *IDS[NB_MG] = {"reflexes", "calcul", "taupes", "chrono", "escalier", "stroop", "gobelets", "tremplin", "labyrinthe", "coupdoeil", "vaetvient", "bandits", "liane", "photo", "ressort", "cadeaux"};
+static const char *SENS[4] = {"haut", "droite", "bas", "gauche"}, *GENRES[4] = {"etoile", "rond", "triangle", "carre"};
 static const char *PERSOS[NB_PERSOS] = {"equilibre", "agressif", "lent-precis", "glitch"}, *DIFFS[3] = {"facile", "moyen", "difficile"};
 static const char *COUL[5] = {"rouge", "bleu", "vert", "jaune", "violet"};
 static const char *FORMES[] = {"rond", "grand", "carre", "poire"}, *YEUX[] = {"ronds", "joyeux", "malicieux", "surpris", "endormis", "cils", "etoiles"}, *BOUCHES[] = {"sourire", "rire", "o", "langue", "neutre", "dents", "bisou"},
@@ -60,7 +61,7 @@ static void salon(const Js *s) {
 	if (n != nAv || memcmp(av, ids, sizeof av)) if (g && manche == P->manche && n == nAv - 1) {          // quelqu'un est parti en pleine manche : on garde les états alignés sur les places
 		int part = 0; while (part < n && !strcmp(av[part], ids[part])) part++; Mini *m = &P->m;
 #define DEC(t) memmove(&m->t[part], &m->t[part + 1], (MAXJ - 1 - part) * sizeof m->t[0])
-		DEC(joue); DEC(score); DEC(flashA); DEC(flash); DEC(dGenre); DEC(dMs); DEC(index); DEC(bloque); DEC(tapee); DEC(appui); DEC(total); DEC(essai); DEC(hauteur); DEC(choix); DEC(coince); }
+		DEC(joue); DEC(score); DEC(flashA); DEC(flash); DEC(dGenre); DEC(dMs); DEC(index); DEC(bloque); DEC(tapee); DEC(appui); DEC(total); DEC(essai); DEC(hauteur); DEC(choix); DEC(coince); DEC(px); DEC(py); DEC(arrive); DEC(pas); DEC(tours); }
 	P->n = n;
 	if (!g) { if (LG.etat != LG_SALON) LG.etat = LG_SALON; manche = -1; P->manche = 0; LG.autre = false; return; }
 	LG.etat = LG_PARTIE; const char *st = jsTxt(jsCle(g, "stage")); const Js *mg = jsCle(g, "miniGame"); int id = parmi(jsCle(mg, "id"), IDS, NB_MG, -1), rd = jsNum(jsCle(g, "round"), 0);
@@ -97,14 +98,38 @@ static void mini(const Js *s) {
 			for (int i = 0; i < MAXTAUPES; i++) if (m->taupes[i].on && !vu[i] && m->taupes[i].a > m->t) m->taupes[i].a = m->t;
 			CHAQUE(o, jsCle(s, "hits")) { int i = qui(o->cle); if (i >= 0) CHAQUE(f, o) { int id = jsNum(f, -1); if (id >= 0 && id < TAUPES_ID) m->tapee[i][id] = 1; } }
 			CHAQUE(o, jsCle(s, "scores")) { int i = qui(o->cle); if (i < 0) continue; int v = jsNum(o, 0), d = v - m->score[i]; if (d) eclat(i, d >= 2 ? 2 : d > 0 ? 1 : -1); m->score[i] = v; } break; }
-		case MG_CHRONO: case MG_TREMPLIN: { bool ch = m->id == MG_CHRONO; int r = jsNum(jsCle(s, "round"), 1), np = !strcmp(ph, "ready") ? CH_PRET : !strcmp(ph, "run") ? CH_COURSE : CH_RESULTAT; if (fini) { scores(jsCle(s, "totals"), m->score); break; }
+		case MG_CHRONO: case MG_TREMPLIN: case MG_LIANE: case MG_PHOTO: case MG_RESSORT: { bool ch = m->id == MG_CHRONO; int r = jsNum(jsCle(s, "round"), 1), np = !strcmp(ph, "ready") ? CH_PRET : !strcmp(ph, "run") ? CH_COURSE : CH_RESULTAT; if (fini) { scores(jsCle(s, "totals"), m->score); break; }
 			if (r != m->tour || (np == CH_PRET && m->phase != CH_PRET)) for (int i = 0; i < MAXJ; i++) m->appui[i] = -1;
-			m->tour = r; m->cible = fmax(500, ch ? jsNum(jsCle(s, "target"), 3000) : jsNum(jsCle(jsCle(s, "params"), "ramp"), 3000)); m->finPhase = fp; if (np >= CH_COURSE) m->depart = T(jsCle(s, "startedAt")); if (m->depart > m->t) m->depart = m->t; m->phase = np;
+			m->tour = r; const Js *pa = jsCle(s, "params"); m->cible = fmax(500, ch ? jsNum(jsCle(s, "target"), 3000) : m->id == MG_LIANE ? jsNum(jsCle(pa, "period"), 2000) : m->id == MG_PHOTO ? jsNum(jsCle(pa, "length"), 8000) : jsNum(jsCle(pa, "ramp"), 3000));
+			if (m->id == MG_RESSORT) { m->f0 = fmax(1e-5, jsNum(jsCle(pa, "f0"), .0006)); m->accel = fmax(1e-9, jsNum(jsCle(pa, "accel"), 1.3e-7)); }
+			if (m->id == MG_PHOTO) { m->pic = jsNum(jsCle(pa, "peakAt"), 4000); m->large = fmax(50, jsNum(jsCle(pa, "width"), 200)); m->nFaux = 0; CHAQUE(f, jsCle(pa, "fakes")) if (m->nFaux < 6) { m->faux[m->nFaux][0] = jsNum(jsCle(f, "at"), 0); m->faux[m->nFaux++][1] = jsNum(jsCle(f, "height"), 0); } }
+			 m->finPhase = fp; if (np >= CH_COURSE) m->depart = T(jsCle(s, "startedAt")); if (m->depart > m->t) m->depart = m->t; m->phase = np;
 			CHAQUE(f, jsCle(s, ch ? "stopped" : "pressed")) { int i = qui(jsTxt(f)); if (i >= 0 && m->appui[i] < 0) m->appui[i] = m->t - m->depart; }
+			bool neuf = np != m->phase0; m->phase0 = np;
 			if (np == CH_RESULTAT) for (int i = 0; i < P->n; i++) if (m->joue[i]) {
 				if (ch) { const Js *f = jsCle(jsCle(s, "stops"), ids[i]); m->appui[i] = f && f->type == JS_NOMBRE ? f->num : -1; m->essai[i] = m->appui[i] < 0 ? 5000 : m->appui[i] - m->cible; }
-				else { const Js *f = jsCle(jsCle(s, "results"), ids[i]); m->appui[i] = jsNum(jsCle(f, "t"), -1); m->essai[i] = jsNum(jsCle(f, "score"), 0); } }
+				else { const Js *f = jsCle(jsCle(s, "results"), ids[i]); m->appui[i] = jsNum(jsCle(f, "t"), -1); m->essai[i] = jsNum(jsCle(f, "score"), 0); if (neuf) eclat(i, m->essai[i] ? 1 : -1); } }
 			scores(jsCle(s, "totals"), m->score); memcpy(m->total, m->score, sizeof m->total); break; }
+		case MG_LABYRINTHE: { int k = 0; m->fin = T(jsCle(s, "endsAt")); if (!m->tapee[0][0]) { m->tapee[0][0] = 1; CHAQUE(f, jsCle(s, "cells")) if (k < LAB * LAB) m->cases[k++] = (int)jsNum(f, 0) & 15; labDistances(m); }
+			CHAQUE(o, jsCle(s, "positions")) { int i = qui(o->cle); if (i < 0 || (i == P->moi && m->pas[i] && m->t - m->pas[i] < 600)) continue; m->px[i] = (int)jsNum(jsCle(o, "x"), 0) % LAB; m->py[i] = (int)jsNum(jsCle(o, "y"), 0) % LAB; m->score[i] = m->dist[m->py[i] * LAB + m->px[i]]; }        // mon pion avance sans attendre le serveur
+			CHAQUE(f, jsCle(s, "arrived")) { int i = qui(jsTxt(f)); if (i >= 0 && !m->arrive[i]) { m->arrive[i] = m->t; m->px[i] = m->py[i] = LAB - 1; m->score[i] = 0; eclat(i, 1); } } break; }
+		case MG_COUPDOEIL: case MG_VAETVIENT: { if (fini) break; bool oe = m->id == MG_COUPDOEIL; int r = jsNum(jsCle(s, "round"), 1), np = !strcmp(ph, "answer") ? CO_REPOND : !strcmp(ph, "reveal") ? CO_REVELE : CO_MONTRE; bool neuf = np != m->phase || r != m->tour;
+			if (r != m->tour || (neuf && np == CO_MONTRE)) { for (int i = 0; i < MAXJ; i++) m->choix[i] = -1; m->mouv = 0; m->mouvA = 0; } m->tour = r; m->phase = np; m->finPhase = fp;
+			if (oe) { const Js *l = jsCle(s, "shapes"); m->demande = parmi(jsCle(s, "ask"), GENRES, 4, 0); if (l && l->type == JS_LISTE) { m->nFormes = 0; CHAQUE(f, l) if (m->nFormes < 32) m->formes[m->nFormes++] = (Forme){parmi(jsCle(f, "kind"), GENRES, 4, 0), jsNum(jsCle(f, "x"), 50), jsNum(jsCle(f, "y"), 50), (int)jsNum(jsCle(f, "color"), 0) % 6, jsNum(jsCle(f, "size"), 1) * 100}; } }
+			else { if (!m->mouv) m->dedans = m->depart0 = jsNum(jsCle(s, "start"), 0); const Js *mv = jsCle(s, "move"); if (mv && mv->type == JS_OBJET) { int id = jsNum(jsCle(mv, "id"), 0) + 1; if (id != m->taupeId) { m->taupeId = id; m->mouv++; m->mouvA = m->t; m->sort = !strcmp(jsTxt(jsCle(mv, "dir")), "out"); m->demande = jsNum(jsCle(mv, "count"), 1); m->dedans += m->sort ? -m->demande : m->demande; } } }
+			CHAQUE(f, jsCle(s, "answered")) { int i = qui(jsTxt(f)); if (i >= 0 && m->choix[i] < 0) m->choix[i] = 100; }      // 100 : a répondu, on ne sait pas encore quoi
+			if (np == CO_REVELE) { m->reponse = jsNum(jsCle(s, oe ? "count" : "inside"), 0); scores(jsCle(s, "answers"), m->choix); if (neuf) for (int i = 0; i < P->n; i++) if (m->joue[i]) eclat(i, abs(m->choix[i] - m->reponse) <= 1 ? 1 : -1); }
+			scores(jsCle(s, "scores"), m->score); break; }
+		case MG_BANDITS: { m->fin = T(jsCle(s, "endsAt")); bool vu[MAXTAUPES] = {0};
+			CHAQUE(o, jsCle(s, "popups")) { int id = jsNum(jsCle(o, "id"), 0), k = -1; for (int i = 0; i < MAXTAUPES; i++) if (m->taupes[i].on && m->taupes[i].id == id) k = i;
+				if (k < 0) { for (int i = 0; i < MAXTAUPES && k < 0; i++) if (!m->taupes[i].on) k = i; if (k < 0) continue; Taupe *t = &m->taupes[k]; memset(t, 0, sizeof *t); t->on = true; t->id = id; t->trou = (int)jsNum(jsCle(o, "window"), 0) % FENETRES; t->doree = strcmp(jsTxt(jsCle(o, "kind")), "bandit") != 0; t->de = m->t; m->taupeId++; }
+				m->taupes[k].a = T(jsCle(o, "until")); vu[k] = true; }
+			for (int i = 0; i < MAXTAUPES; i++) if (m->taupes[i].on && !vu[i] && m->taupes[i].a > m->t) m->taupes[i].a = m->t;
+			CHAQUE(o, jsCle(s, "hits")) { int i = qui(o->cle); if (i >= 0) CHAQUE(f, o) { int id = jsNum(f, -1); if (id >= 0 && id < TAUPES_ID) m->tapee[i][id] = 1; } }
+			CHAQUE(o, jsCle(s, "scores")) { int i = qui(o->cle); if (i < 0) continue; int v = jsNum(o, 0); if (v != m->score[i]) eclat(i, v > m->score[i] ? 1 : -1); m->score[i] = v; } break; }
+		case MG_CADEAUX: m->fin = T(jsCle(s, "endsAt")); CHAQUE(o, jsCle(s, "towers")) { int i = qui(o->cle), k = 0; if (i < 0) continue; Tour *u = &m->tours[i]; int av = u->nb; bool tombait = u->tombe;
+				CHAQUE(q, jsCle(o, "blocks")) if (k <= CADEAUX) { const Js *g = jsFils(q); u->b[k][0] = jsNum(g, 0) * 10; u->b[k++][1] = jsNum(jsSuiv(g), 0) * 10; } u->nb = k ? k - 1 : 0; u->fini = jsVrai(jsCle(o, "done")); u->tombe = jsVrai(jsCle(o, "fell")); u->nait = T(jsCle(o, "spawnAt")); m->score[i] = u->nb;
+				if (u->nb != av) { eclat(i, u->nb && u->b[u->nb][0] == u->b[u->nb - 1][0] && u->b[u->nb][1] == u->b[u->nb - 1][1] ? 2 : 1); m->botPret[i] = false; } else if (u->tombe && !tombait) eclat(i, -1); } break;
 		case MG_ESCALIER: { int r = jsNum(jsCle(s, "round"), 1); bool rev = strcmp(ph, "choose"); if (fini) break; if (r != m->tour || (!rev && m->phase == ESC_REVELE)) for (int i = 0; i < MAXJ; i++) { m->choix[i] = 0; m->coince[i] = false; } m->tour = r; m->finPhase = fp; m->phase = rev ? ESC_REVELE : ESC_CHOIX;
 			CHAQUE(f, jsCle(s, "chosen")) { int i = qui(jsTxt(f)); if (i >= 0 && !m->choix[i]) m->choix[i] = 1; } if (rev) scores(jsCle(s, "picks"), m->choix); CHAQUE(f, jsCle(s, "blocked")) { int i = qui(jsTxt(f)); if (i >= 0) m->coince[i] = true; }
 			scores(jsCle(s, "heights"), m->hauteur); memcpy(m->score, m->hauteur, sizeof m->score); m->aQui = P->moi >= 0 && m->joue[P->moi] && !m->choix[P->moi] ? P->moi : -1; break; }
@@ -161,7 +186,7 @@ void ligneMaj(uint32_t ms) {
 	t0 = ms; EtatLien e = lieEtat();
 	if (e == L_PRET && suite[0]) { char *c = strchr(suite, '\n'); *c++ = 0; envoie(suite, c, genreSuite); suite[0] = 0; }
 	char *m; int n = 0; while (n++ < 24 && (m = lieRecoit())) { recu(m); free(m); }
-	if (cale && (LG.etat == LG_PARTIE || LG.etat == LG_SALON)) { P->t = P->m.t = (uint32_t)(t0 + ecart - base); Mini *k = &P->m; if (k->id == MG_TAUPES) for (int i = 0; i < MAXTAUPES; i++) if (k->taupes[i].on && k->t > k->taupes[i].a + 250) k->taupes[i].on = false; }
+	if (cale && (LG.etat == LG_PARTIE || LG.etat == LG_SALON)) { P->t = P->m.t = (uint32_t)(t0 + ecart - base); Mini *k = &P->m; if (k->id == MG_TAUPES || k->id == MG_BANDITS) for (int i = 0; i < MAXTAUPES; i++) if (k->taupes[i].on && k->t > k->taupes[i].a + 250) k->taupes[i].on = false; }
 	e = lieEtat();
 	if (e == L_ERREUR || (e == L_FERME && (LG.etat != LG_RIEN && LG.etat != LG_REPRISE))) {
 		char b[140]; snprintf(b, sizeof b, "%s", *lieErreur() ? lieErreur() : "Liaison perdue.");
@@ -195,7 +220,11 @@ void ligneJoue(int v) {
 		case MG_COULEURS: if (m->botPret[h] || m->t < m->bloque[h] || v < 0 || v > 4) return; m->botPret[h] = true; snprintf(b, sizeof b, "{\"index\":%d,\"answer\":\"%s\"}", m->index[h], COUL[v]); entree(b); break;
 		case MG_TAUPES: { int k = -1; for (int i = 0; i < MAXTAUPES; i++) { Taupe *q = &m->taupes[i]; if (q->on && q->trou == v && q->id < TAUPES_ID && m->t <= q->a + 120) { if (m->tapee[h][q->id]) return; k = i; } } if (k >= 0) { m->tapee[h][m->taupes[k].id] = 1; snprintf(b, sizeof b, "{\"hole\":%d,\"mole\":%d}", v, m->taupes[k].id); } else snprintf(b, sizeof b, "{\"hole\":%d}", v); entree(b); break; }
 		case MG_CHRONO: if (m->phase != CH_COURSE || m->appui[h] >= 0) return; m->appui[h] = t; snprintf(b, sizeof b, "{\"round\":%d,\"elapsed\":%d}", m->tour, t); entree(b); break;
-		case MG_TREMPLIN: if (m->phase != TR_COURSE || m->appui[h] >= 0) return; m->appui[h] = t; snprintf(b, sizeof b, "{\"round\":%d,\"t\":%d}", m->tour, t); entree(b); break;
+		case MG_TREMPLIN: case MG_LIANE: case MG_PHOTO: case MG_RESSORT: if (m->phase != TR_COURSE || m->appui[h] >= 0) return; m->appui[h] = t; snprintf(b, sizeof b, "{\"round\":%d,\"t\":%d}", m->tour, t); entree(b); break;
+		case MG_LABYRINTHE: if (!labPasse(m, h, v)) return; snprintf(b, sizeof b, "{\"dir\":\"%s\"}", SENS[v]); entree(b); break;
+		case MG_COUPDOEIL: case MG_VAETVIENT: if (m->phase != CO_REPOND || m->choix[h] >= 0 || v < 0 || v > 99) return; m->choix[h] = v; snprintf(b, sizeof b, "{\"round\":%d,\"answer\":%d}", m->tour, v); entree(b); break;
+		case MG_BANDITS: for (int i = 0; i < MAXTAUPES; i++) { Taupe *q = &m->taupes[i]; if (q->on && q->trou == v && q->id < TAUPES_ID && m->t <= q->a + 120 && !m->tapee[h][q->id]) { m->tapee[h][q->id] = 1; snprintf(b, sizeof b, "{\"popup\":%d}", q->id); entree(b); return; } } break;
+		case MG_CADEAUX: { Tour *u = &m->tours[h]; if (u->fini || m->botPret[h] || m->t < u->nait) return; m->botPret[h] = true; snprintf(b, sizeof b, "{\"gift\":%d,\"t\":%d}", u->nb, (int)(m->t - u->nait)); entree(b); break; }
 		case MG_ESCALIER: if (m->phase != ESC_CHOIX || m->aQui != h || v < 1 || v > 3) return; m->choix[h] = v; m->aQui = -1; snprintf(b, sizeof b, "{\"round\":%d,\"steps\":%d}", m->tour, v); entree(b); break;
 		case MG_GOBELETS: if (m->phase != GOB_CHOIX || m->choix[h] >= 0 || v < 0 || v >= m->gobelets) return; m->choix[h] = v; snprintf(b, sizeof b, "{\"round\":%d,\"pick\":%d}", m->tour, v); entree(b); break;
 	}

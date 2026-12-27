@@ -2,7 +2,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-static const char *N[NB_SONS] = {"clic", "valide", "retour", "juste", "faux", "bip", "go", "tape", "vide", "dore", "taupe", "saut", "chute", "glisse", "marche", "bloque", "tic", "manche", "coeur", "bravo"};
+static const char *N[NB_SONS] = {"clic", "valide", "retour", "juste", "faux", "bip", "go", "tape", "vide", "dore", "taupe", "saut", "chute", "glisse", "marche", "bloque", "tic", "manche", "coeur", "bravo", "declic", "plouf", "pas"};
 static const char *NM[NB_MUS] = {"menu", "jeu", "podium"};
 static void *d[NB_SONS], *dm[NB_MUS]; static u32 n[NB_SONS]; static ndspWaveBuf wb[24]; static bool ok; static int mus = -1; static float vMus, v[NB_MUS]; static int suiv;
 static void *lis(const char *f, u32 *t) { FILE *g = fopen(f, "rb"); if (!g) return NULL; fseek(g, 0, SEEK_END); *t = ftell(g); rewind(g); void *b = linearAlloc(*t); if (b) { fread(b, 1, *t, g); DSP_FlushDataCache(b, *t); } fclose(g); return b; }

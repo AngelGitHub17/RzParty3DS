@@ -14,7 +14,9 @@ ROM := romfs/scene.shbin romfs/texte.bcfnt romfs/titre.bcfnt
 .PHONY: all donnees test
 all: $(B)/jeu.3dsx
 donnees: ; python3 outils/sons.py
-test: ; gcc -std=gnu11 -O2 -Wall tests/test.c source/moteur.c -lm -o /tmp/rzparty-test && /tmp/rzparty-test
+test:
+	gcc -std=gnu11 -O2 -Wall tests/test.c source/moteur.c -lm -o /tmp/rzparty-test && /tmp/rzparty-test
+	gcc -std=gnu11 -O2 -Wall -Wno-misleading-indentation tests/partage.c source/partage.c source/moteur.c -lm -o /tmp/rzparty-partage && /tmp/rzparty-partage 12 && /tmp/rzparty-partage 35
 $(B): ; mkdir -p $@
 romfs/scene.shbin: source/scene.v.pica ; picasso -o $@ $<
 romfs/texte.bcfnt: gfx/fredoka.ttf ; mkbcfnt -s 17 -o $@ $<

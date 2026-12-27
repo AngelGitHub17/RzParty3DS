@@ -31,7 +31,7 @@ int main(int c, char **v) {
 			}
 			if (vuPodium && !relance && P.etape == ET_PODIUM && t - der > 1500) { ligneQuitte(); printf("[%s] %d manches, %d actions, points %d%s\n", v[4], manches, joues, justes, repris ? ", liaison reprise" : ""); lieFin(); return coupe && !repris ? 3 : 0; }
 			if (coupe && !coupee && P.etape == ET_JEU && joues > 20) { coupee = true; lieFerme(); printf("[%s] coupure volontaire\n", v[4]); }
-			if (P.etape == ET_JEU && h >= 0 && t - der > 80) { der = t; float x = hasard(&g); joues++;
+			if (P.etape == ET_JEU && h >= 0 && t - der > (m->id == MG_CADEAUX || m->id == MG_RESSORT ? 10 : 100)) { der = t; float x = hasard(&g); joues++;
 				switch (m->id) {
 					case MG_DEGAINE: if (m->phase == DEG_GO && x < .5f) ligneJoue(0); else joues--; break;
 					case MG_CALCUL: if (x < .15f && m->q.texte[0]) { int a = 0, b = 0; char o[8] = ""; sscanf(m->q.texte, "%d %7s %d", &a, o, &b); ligneJoue(*o == '+' ? a + b : *o == '-' ? a - b : a * b); } break;
@@ -39,6 +39,14 @@ int main(int c, char **v) {
 					case MG_TAUPES: for (int k = 0; k < MAXTAUPES; k++) if (m->taupes[k].on && m->t < m->taupes[k].a && !m->tapee[h][m->taupes[k].id]) { ligneJoue(m->taupes[k].trou); break; } break;
 					case MG_CHRONO: if (m->phase == CH_COURSE && (int)(m->t - m->depart) > m->cible - 60) ligneJoue(0); break;
 					case MG_TREMPLIN: if (m->phase == TR_COURSE && (int)(m->t - m->depart) > m->cible - 150) ligneJoue(0); break;
+					case MG_LIANE: if (m->phase == TR_COURSE && (int)(m->t - m->depart) > m->cible * 1.125f - 40) ligneJoue(0); break;
+					case MG_PHOTO: if (m->phase == TR_COURSE && (int)(m->t - m->depart) > m->pic - 40) ligneJoue(0); break;
+					case MG_RESSORT: if (m->phase == TR_COURSE && m->t - m->depart > 2500 && ressortHaut(m, m->t - m->depart) > .9f) ligneJoue(0); break;
+					case MG_LABYRINTHE: { int q = m->py[h] * LAB + m->px[h]; static const int D[4] = {-LAB, 1, LAB, -1}; for (int d = 0; d < 4; d++) if (m->cases[q] >> d & 1 && m->dist[q + D[d]] < m->dist[q]) { ligneJoue(d); break; } break; }
+					case MG_COUPDOEIL: if (m->phase == CO_REPOND && x < .3f) { int q = 0; for (int k = 0; k < m->nFormes; k++) q += m->formes[k].genre == m->demande; ligneJoue(q); } break;
+					case MG_VAETVIENT: if (m->phase == CO_REPOND && x < .3f) ligneJoue(m->dedans); break;
+					case MG_BANDITS: for (int k = 0; k < MAXTAUPES; k++) if (m->taupes[k].on && !m->taupes[k].doree && m->t < m->taupes[k].a) ligneJoue(m->taupes[k].trou); break;
+					case MG_CADEAUX: { Tour *u = &m->tours[h]; if (!u->fini && m->t > u->nait + 300 && abs(cadeauCentre(u->nb, m->t - u->nait) - (u->b[u->nb][0] + u->b[u->nb][1]) / 2) < 40) ligneJoue(0); break; }
 					case MG_ESCALIER: if (m->phase == ESC_CHOIX && x < .3f) ligneJoue(entier(&g, 1, 3)); break;
 					case MG_GOBELETS: if (m->phase == GOB_CHOIX && x < .3f) { float z; ligneJoue((int)gobeletX(m, m->balle, &z)); } break;
 				} }

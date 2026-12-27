@@ -20,5 +20,11 @@ static void robot(u32 ms) {
 	float x = hasard(&g);
 	switch (m->id) { case MG_DEGAINE: if (m->phase == DEG_GO && x < .3f) partieJoue(&P, h, 0); break; case MG_CALCUL: if (x < .04f) partieJoue(&P, h, m->q.reponse + (x < .008f)); break; case MG_COULEURS: if (x < .06f) partieJoue(&P, h, x < .01f ? m->c.mot : m->c.encre); break;
 		case MG_TAUPES: for (int k = 0; k < MAXTAUPES; k++) if (m->taupes[k].on && m->t > m->taupes[k].de + 350 && x < .3f) partieJoue(&P, h, m->taupes[k].trou); break; case MG_CHRONO: if (m->phase == CH_COURSE && (int)(m->t - m->depart) > m->cible - 200) partieJoue(&P, h, 0); break;
-		case MG_ESCALIER: if (x < .05f) partieJoue(&P, h, 1 + (int)(x * 59)); break; case MG_GOBELETS: if (x < .06f) partieJoue(&P, h, m->reponse); break; case MG_TREMPLIN: if (m->phase == TR_COURSE && (int)(m->t - m->depart) > m->cible - 120) partieJoue(&P, h, 0); break; }
+		case MG_ESCALIER: if (x < .05f) partieJoue(&P, h, 1 + (int)(x * 59)); break; case MG_GOBELETS: if (x < .06f) partieJoue(&P, h, m->reponse); break; case MG_TREMPLIN: if (m->phase == TR_COURSE && (int)(m->t - m->depart) > m->cible - 120) partieJoue(&P, h, 0); break;
+		case MG_LIANE: if (m->phase == TR_COURSE && (int)(m->t - m->depart) > m->cible * 1.1f) partieJoue(&P, h, 0); break; case MG_PHOTO: if (m->phase == TR_COURSE && (int)(m->t - m->depart) > m->pic - 60) partieJoue(&P, h, 0); break;
+		case MG_RESSORT: if (m->phase == TR_COURSE && m->t - m->depart > 2500 && ressortHaut(m, m->t - m->depart) > .85f) partieJoue(&P, h, 0); break;
+		case MG_LABYRINTHE: { int q = m->py[h] * LAB + m->px[h]; static const int D[4] = {-LAB, 1, LAB, -1}; if (x < .3f) for (int d = 0; d < 4; d++) if (m->cases[q] >> d & 1 && m->dist[q + D[d]] < m->dist[q]) { partieJoue(&P, h, d); break; } break; }
+		case MG_COUPDOEIL: case MG_VAETVIENT: if (x < .03f) partieJoue(&P, h, m->reponse + (x < .01f)); break;
+		case MG_BANDITS: for (int k = 0; k < MAXTAUPES; k++) if (m->taupes[k].on && (!m->taupes[k].doree || x < .03f) && m->t > m->taupes[k].de + 350 && x < .3f) partieJoue(&P, h, m->taupes[k].trou); break;
+		case MG_CADEAUX: { Tour *u = &m->tours[h]; if (!u->fini && m->t > u->nait + 300 && abs(cadeauCentre(u->nb, m->t - u->nait) - (u->b[u->nb][0] + u->b[u->nb][1]) / 2) < 45) partieJoue(&P, h, 0); break; } }
 }

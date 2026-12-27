@@ -1,17 +1,26 @@
 #include "moteur.h"
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 const FicheMini FICHES[NB_MG] = {
 	{"Dégaine !", "Attends le signal, puis appuie le plus vite possible. Trois manches : le temps total le plus court gagne. Un appui trop tôt coûte cher !", "A ou touche l'écran"},
-	{"Calcul express", "Résous un maximum de calculs avant la fin du temps. Une erreur ne coûte rien, mais tu passes au calcul suivant sans marquer de point.", "Pavé tactile, puis OK (ou A)"},
+	{"Calcul express", "Résous un maximum de calculs avant la fin du temps. Une erreur ne coûte rien, mais tu passes au calcul suivant sans marquer de point.", "Touche le bon nombre"},
 	{"Tape-taupe", "Tape les taupes avant qu'elles ne replongent : +1 par taupe, +3 si elle est dorée. Attention, taper un trou vide coûte 1 point !", "Tape les trous au stylet"},
 	{"Chrono à l'aveugle", "Le chrono se cache au bout de 3 secondes : compte dans ta tête et appuie pile au temps demandé. 3 manches : le plus petit écart total gagne.", "A ou touche STOP"},
 	{"Escalier secret", "Choisis en secret de monter de 1, 2 ou 3 marches. Si quelqu'un a choisi le même nombre, aucun de vous n'avance ! Le premier en haut des 12 marches gagne.", "Touche un nombre, ou croix et A"},
 	{"Couleurs piégées", "Un mot de couleur s'affiche, écrit dans une autre couleur. Choisis la couleur de l'ENCRE, pas celle du mot ! Une erreur te bloque une seconde.", "Touche la couleur, ou X Y A B"},
 	{"Gobelets mélangés", "Suis la balle des yeux pendant que les gobelets se mélangent. Bon gobelet : 2 points, et 1 de plus pour le plus rapide. 4 manches, un seul essai à chaque fois.", "Touche un gobelet, ou croix et A"},
 	{"Grand tremplin", "Le skieur prend de la vitesse : saute le plus tard possible, juste avant le bout. Trop tard, c'est la chute ! 3 sauts, le plus long compte.", "A ou touche SAUTER"},
+	{"Labyrinthe", "Tout le monde est dans le même labyrinthe. Guide ton pion jusqu'à la sortie : le premier sorti gagne. À la fin du temps, les plus proches de la sortie passent devant.", "Croix, stick, ou stylet"},
+	{"Coup d'œil", "Des formes s'affichent quelques secondes, puis disparaissent. Combien y en avait-il ? Réponse exacte : 3 points, à un près : 1 point. 4 manches.", "Touche le bon nombre"},
+	{"Va-et-vient", "Des personnages entrent et sortent de la maison. Compte bien ! À la fin, combien sont à l'intérieur ? Réponse exacte : 3 points, à un près : 1 point.", "Touche le bon nombre"},
+	{"Ruée vers l'Ouest", "Des silhouettes surgissent aux fenêtres du saloon. Touche les bandits masqués (+1), mais surtout pas les habitants (-3) !", "Touche les fenêtres au stylet"},
+	{"Liane folle", "Tu te balances au-dessus de la rivière. Lâche la liane quand elle part vers l'avant, à mi-hauteur. Trop tôt ou trop tard : plouf ! Le meilleur de 3 essais compte.", "A ou touche LÂCHER"},
+	{"Photo souvenir", "Le modèle grimace, fait semblant... puis sourit pour de vrai, très brièvement. Prends LA photo au plus grand sourire ! Une seule photo par manche, 3 manches.", "A ou touche CLIC !"},
+	{"Ressort", "Le ressort rebondit de plus en plus vite et donne de plus en plus d'élan. Appuie quand il est tout en haut : attendre rapporte plus, mais vise juste ! 3 sauts, le plus haut compte.", "A ou touche SAUTER"},
+	{"Tour de cadeaux", "Un cadeau se balance en l'air. Lâche-le juste au-dessus de ta tour ! Ce qui dépasse tombe et le suivant sera plus petit. La plus haute tour gagne.", "A ou touche LÂCHER"},
 };
 const char *NOMS_PERSOS[NB_PERSOS] = {"Équilibré", "Agressif", "Lent mais précis", "Glitch"};
 const char *NOMS_BOTS[NB_PERSOS][4] = {
@@ -52,6 +61,7 @@ static Talent talent(const Partie *P, int i) {
 	return (Talent){d[0] * t[0], fminf(.99f, d[1] * t[1]), t[2]};
 }
 #define ALEA (&P->alea)
+static float borneF(float x) { return x < -1 ? -1 : x > 1 ? 1 : x; }
 static bool botJoue(const Partie *P, int i) { return P->m.joue[i] && P->j[i].bot; }
 
 // ───────────── Dégaine ! ─────────────
@@ -167,7 +177,8 @@ static void taupeTape(Mini *m, int i, int trou) {
 	Taupe *v = NULL; bool deja = false;
 	for (int k = 0; k < MAXTAUPES; k++) { Taupe *t = &m->taupes[k];
 		if (t->on && t->trou == trou && m->t <= t->a + 120) { if (m->tapee[i][t->id]) deja = true; else v = t; } }
-	if (v) { m->tapee[i][v->id] = 1; m->score[i] += v->doree ? 3 : 1; m->flash[i] = v->doree ? 2 : 1; }
+	if (m->id == MG_BANDITS) { if (!v) return; m->tapee[i][v->id] = 1; m->score[i] += v->doree ? -3 : 1; m->flash[i] = v->doree ? -1 : 1; }        // doree : c'est un habitant
+	else if (v) { m->tapee[i][v->id] = 1; m->score[i] += v->doree ? 3 : 1; m->flash[i] = v->doree ? 2 : 1; }
 	else if (!deja) { if (m->score[i]) m->score[i]--; m->flash[i] = -1; }
 	else return;
 	m->flashA[i] = m->t; m->pts[i] = m->score[i];
@@ -180,27 +191,56 @@ static void taupesTick(Partie *P) {
 	}
 	if (m->t >= m->fin) { m->fini = true; return; }
 	if (m->t < m->prochaine) return;
-	float e = m->t; uint32_t vis = (uint32_t)fmaxf(650, 1300 - e / 40);
+	bool west = m->id == MG_BANDITS; float e = m->t; uint32_t vis = (uint32_t)(west ? fmaxf(700, 1500 - e / 30) : fmaxf(650, 1300 - e / 40));
 	int libres[TROUS], n = 0, place = -1;
-	for (int h = 0; h < TROUS; h++) { bool pris = false; for (int k = 0; k < MAXTAUPES; k++) pris |= m->taupes[k].on && m->taupes[k].trou == h; if (!pris) libres[n++] = h; }
+	for (int h = 0; h < (west ? FENETRES : TROUS); h++) { bool pris = false; for (int k = 0; k < MAXTAUPES; k++) pris |= m->taupes[k].on && m->taupes[k].trou == h; if (!pris) libres[n++] = h; }
 	for (int k = 0; k < MAXTAUPES; k++) if (!m->taupes[k].on) { place = k; break; }
 	if (n && place >= 0 && m->taupeId < TAUPES_ID && m->t + 300 < m->fin) {
 		Taupe *t = &m->taupes[place]; memset(t, 0, sizeof *t);
-		t->on = true; t->id = m->taupeId++; t->trou = libres[entier(ALEA, 0, n - 1)]; t->doree = hasard(ALEA) < .12f; t->de = m->t; t->a = m->t + vis;
+		t->on = true; t->id = m->taupeId++; t->trou = libres[entier(ALEA, 0, n - 1)]; t->doree = hasard(ALEA) < (west ? .3f : .12f); t->de = m->t; t->a = m->t + vis;
 		for (int i = 0; i < MAXJ; i++) if (botJoue(P, i)) { Talent s = talent(P, i);
-			if (hasard(ALEA) <= s.adresse * .92f) t->tape[i] = m->t + (uint32_t)fmaxf(220, gauss(ALEA, 560 / s.vitesse, 90 + s.chaos * 300)); }
+			if (west ? (t->doree ? hasard(ALEA) > s.adresse * .97f : hasard(ALEA) < s.adresse * .9f) : hasard(ALEA) <= s.adresse * .92f) t->tape[i] = m->t + (uint32_t)fmaxf(220, gauss(ALEA, 560 / s.vitesse, 90 + s.chaos * 300)); }
 	}
-	m->prochaine = m->t + (uint32_t)(fmaxf(380, 800 - e / 50) * (.7f + hasard(ALEA) * .6f));
+	m->prochaine = m->t + (uint32_t)((west ? fmaxf(350, 750 - e / 60) : fmaxf(380, 800 - e / 50)) * (.7f + hasard(ALEA) * .6f));
 }
 
 // ───────────── Chrono à l'aveugle et Grand tremplin : un seul appui au bon moment ─────────────
 int tremplinMetres(int t, int rampe) { if (t < 0 || t > rampe) return 0; float k = (float)t / rampe; return (int)lroundf(40 + 100 * k * k * k); }
+bool minuteur(int id) { return id == MG_CHRONO || id == MG_TREMPLIN || id == MG_LIANE || id == MG_PHOTO || id == MG_RESSORT; }
+#define TOUR_F 6.2831853f
+#define SOMMETS 7
+float lianeAngle(int t, int periode) { return .95f * sinf(t * TOUR_F / periode); }
+static float rebonds(const Mini *m, float t) { return m->f0 * t + m->accel * t * t / 2; }
+float ressortHaut(const Mini *m, float t) { return (1 - cosf(TOUR_F * rebonds(m, t))) / 2; }
+static float sommet(const Mini *m, int k) { return (-m->f0 + sqrtf(m->f0 * m->f0 + 2 * m->accel * (k + .5f))) / m->accel; }
+float sourire(const Mini *m, int t) {
+	float v = 8 + 4 * sinf(t / 170.f), d = (float)(t - m->pic) / m->large; v = fmaxf(v, 100 * expf(-d * d));
+	for (int i = 0; i < m->nFaux; i++) { d = (t - m->faux[i][0]) / (m->large * 1.4f); v = fmaxf(v, m->faux[i][1] * expf(-d * d)); }
+	return fminf(100, v);
+}
+int pointsAppui(const Mini *m, int t) {
+	if (t < 0) return 0;
+	switch (m->id) {
+		case MG_TREMPLIN: return tremplinMetres(t, m->cible);
+		case MG_LIANE: { float ph = fmodf(t * TOUR_F / m->cible, TOUR_F); return ph < TOUR_F / 4 ? (int)lroundf(15 + 85 * sinf(2 * ph)) : ph < TOUR_F / 2 ? (int)lroundf(12 * sinf(ph)) : 0; }
+		case MG_PHOTO: return (int)lroundf(sourire(m, t));
+		case MG_RESSORT: return t > sommet(m, SOMMETS - 1) + 250 ? 0 : (int)lroundf(100 * powf(ressortHaut(m, t), 4) * (1 + .12f * (int)rebonds(m, t)));
+		default: return 0;
+	}
+}
+int dureeAppui(const Mini *m) { return m->id == MG_CHRONO ? m->cible + 5000 : m->id == MG_LIANE ? m->cible * 4 : m->id == MG_PHOTO ? 8000 : m->id == MG_RESSORT ? (int)sommet(m, SOMMETS - 1) + 400 : m->cible + TREMPLIN_MARGE; }
 static bool tousAppuye(const Mini *m) { for (int i = 0; i < MAXJ; i++) if (m->joue[i] && m->appui[i] < 0) return false; return true; }
 static void appuiTour(Partie *P) {
-	Mini *m = &P->m; m->tour++; m->phase = CH_PRET;
+	Mini *m = &P->m; m->tour++; m->phase = CH_PRET; m->finPhase = m->t + 2000;
 	for (int i = 0; i < MAXJ; i++) if (m->joue[i]) m->appui[i] = -1;
-	if (m->id == MG_CHRONO) { m->cible = (3 + entier(ALEA, 0, 4)) * 1000 + (hasard(ALEA) < .5f ? 500 : 0); m->finPhase = m->t + 3200; }
-	else { m->cible = 2200 + entier(ALEA, 0, 1199); m->finPhase = m->t + 2000; }
+	switch (m->id) {
+		case MG_CHRONO: m->cible = (3 + entier(ALEA, 0, 4)) * 1000 + (hasard(ALEA) < .5f ? 500 : 0); m->finPhase = m->t + 3200; break;
+		case MG_TREMPLIN: m->cible = 2200 + entier(ALEA, 0, 1199); break;
+		case MG_LIANE: m->cible = 2300 - m->tour * 200 + entier(ALEA, 0, 299); break;
+		case MG_RESSORT: m->f0 = .0005f + hasard(ALEA) * .0002f; m->accel = 1.1e-7f + hasard(ALEA) * .5e-7f; break;
+		case MG_PHOTO: m->cible = 8000; m->pic = 2200 + entier(ALEA, 0, 4799); m->large = 300 - m->tour * 40; m->nFaux = 0;
+			for (int i = 0; i < 2 + m->tour; i++) { int q = 800 + entier(ALEA, 0, 6599), h = 45 + entier(ALEA, 0, 24); if (abs(q - m->pic) > 700) { m->faux[m->nFaux][0] = q; m->faux[m->nFaux++][1] = h; } } break;
+	}
 }
 static void appuie(Mini *m, int i) { if (m->phase == CH_COURSE && m->joue[i] && m->appui[i] < 0) { m->appui[i] = (int)(m->t - m->depart); if (tousAppuye(m)) m->finPhase = m->t + (m->id == MG_CHRONO ? 300 : 1300); } }
 static void appuiTick(Partie *P) {
@@ -208,19 +248,116 @@ static void appuiTick(Partie *P) {
 	for (int i = 0; i < MAXJ; i++) if (botJoue(P, i) && m->phase == CH_COURSE && m->t >= m->botA[i]) appuie(m, i);
 	if (m->t < m->finPhase) return;
 	if (m->phase == CH_PRET) {
-		m->phase = CH_COURSE; m->depart = m->t; m->finPhase = m->t + m->cible + (chrono ? 5000 : TREMPLIN_MARGE);
+		m->phase = CH_COURSE; m->depart = m->t; m->finPhase = m->t + dureeAppui(m);
+		float ideal = m->id == MG_LIANE ? m->cible * 1.125f : m->id == MG_PHOTO ? m->pic : m->id == MG_RESSORT ? sommet(m, 3) : m->cible - 90, large = m->id == MG_LIANE ? 130 : m->id == MG_PHOTO ? 170 : m->id == MG_RESSORT ? 45 : 160;
 		for (int i = 0; i < MAXJ; i++) if (botJoue(P, i)) { Talent s = talent(P, i); float t;
 			if (chrono) t = fmaxf(1000, m->cible + gauss(ALEA, 0, (650 / s.adresse - 450) * (1 + s.chaos)));
-			else { float e = 160 * (1.4f - s.adresse) * 2 * (1 + s.chaos); t = fmaxf(100, m->cible - 90 + gauss(ALEA, -e * .3f, e)); }
+			else { float e = large * (1.4f - s.adresse) * 2 * (1 + s.chaos); t = fmaxf(100, ideal + gauss(ALEA, -e * .3f, e)); }
 			m->botA[i] = m->t + (uint32_t)t; }
 	} else if (m->phase == CH_COURSE) {
 		for (int i = 0; i < MAXJ; i++) if (m->joue[i]) {
 			if (chrono) { int e = m->appui[i] < 0 ? 5000 : m->appui[i] - m->cible; m->essai[i] = e; int g = e < 0 ? -e : e; m->total[i] += g; if (!g) g = 1; if (!m->essaiMin[i] || g < m->essaiMin[i]) m->essaiMin[i] = g; m->score[i] = m->total[i]; m->pts[i] = -m->total[i]; }
-			else { int d = tremplinMetres(m->appui[i], m->cible); m->essai[i] = d; if (d > m->total[i]) m->total[i] = d; m->score[i] = m->total[i]; m->pts[i] = m->total[i]; }
+			else { int d = pointsAppui(m, m->appui[i]); m->essai[i] = d; m->total[i] = m->id == MG_PHOTO ? m->total[i] + d : d > m->total[i] ? d : m->total[i]; m->score[i] = m->total[i]; m->pts[i] = m->total[i]; m->flash[i] = d ? 1 : -1; m->flashA[i] = m->t; }
 		}
 		m->phase = CH_RESULTAT; m->finPhase = m->t + (chrono ? 4000 : 3000);
 	} else if (m->tour < 3) appuiTour(P);
 	else m->fini = true;
+}
+
+// ───────────── Labyrinthe ─────────────
+static const int8_t DX[4] = {0, 1, 0, -1}, DY[4] = {-1, 0, 1, 0};
+void labDistances(Mini *m) {
+	uint8_t file[LAB * LAB]; int a = 0, b = 0; memset(m->dist, 255, sizeof m->dist); m->dist[LAB * LAB - 1] = 0; file[b++] = LAB * LAB - 1;
+	while (a < b) { int c = file[a++]; for (int d = 0; d < 4; d++) if (m->cases[c] >> d & 1) { int j = c + DY[d] * LAB + DX[d]; if (m->dist[j] == 255) { m->dist[j] = m->dist[c] + 1; file[b++] = j; } } }
+}
+static void labyrinthe(Partie *P) {
+	Mini *m = &P->m; bool vu[LAB * LAB] = {true}; uint8_t pile[LAB * LAB]; int n = 1; pile[0] = 0; memset(m->cases, 0, sizeof m->cases);
+	while (n) { int c = pile[n - 1], x = c % LAB, y = c / LAB, l[4], k = 0;
+		for (int d = 0; d < 4; d++) { int a = x + DX[d], b = y + DY[d]; if (a >= 0 && b >= 0 && a < LAB && b < LAB && !vu[b * LAB + a]) l[k++] = d; }
+		if (!k) { n--; continue; }
+		int d = l[entier(ALEA, 0, k - 1)], j = (y + DY[d]) * LAB + x + DX[d]; m->cases[c] |= 1 << d; m->cases[j] |= 1 << (d + 2) % 4; vu[j] = true; pile[n++] = j; }
+	for (int i = 0; i < LAB; i++) { int c = entier(ALEA, 0, LAB - 1) * LAB + entier(ALEA, 0, LAB - 2); m->cases[c] |= 1 << VERS_DROITE; m->cases[c + 1] |= 1 << VERS_GAUCHE; }      // quelques passages en plus
+	labDistances(m);
+	m->fin = D_LAB; m->nArr = 0;
+	for (int i = 0; i < MAXJ; i++) if (m->joue[i]) { m->px[i] = m->py[i] = 0; m->arrive[i] = 0; m->pas[i] = 0; m->pts[i] = -m->dist[0]; m->score[i] = m->dist[0]; m->botA[i] = 600 + (uint32_t)(hasard(ALEA) * 400); }
+}
+bool labPasse(Mini *m, int i, int d) {
+	if (!m->joue[i] || m->arrive[i] || m->t >= m->fin || d < 0 || d > 3 || (m->pas[i] && m->t - m->pas[i] < 70)) return false;
+	int c = m->py[i] * LAB + m->px[i]; if (!(m->cases[c] >> d & 1)) return false;
+	m->pas[i] = m->t; m->px[i] += DX[d]; m->py[i] += DY[d]; c = m->py[i] * LAB + m->px[i]; m->score[i] = m->dist[c]; m->pts[i] = -m->dist[c];
+	if (c == LAB * LAB - 1) { m->arrive[i] = m->t; m->pts[i] = 1e6 - m->t; m->flash[i] = 1; m->flashA[i] = m->t; m->nArr++; }
+	return true;
+}
+static void labTick(Partie *P) {
+	Mini *m = &P->m; bool tous = true;
+	for (int i = 0; i < MAXJ; i++) if (botJoue(P, i) && !m->arrive[i] && m->t >= m->botA[i]) { Talent s = talent(P, i); int c = m->py[i] * LAB + m->px[i], l[4], k = 0, bon = -1;
+		for (int d = 0; d < 4; d++) if (m->cases[c] >> d & 1) { l[k++] = d; if (m->dist[c + DY[d] * LAB + DX[d]] < m->dist[c]) bon = d; }
+		labPasse(m, i, hasard(ALEA) < s.adresse * .97f && bon >= 0 ? bon : l[entier(ALEA, 0, k - 1)]); m->botA[i] = m->t + (uint32_t)fmaxf(80, gauss(ALEA, 330 / s.vitesse, 60 + s.chaos * 200)); }
+	for (int i = 0; i < MAXJ; i++) tous &= !m->joue[i] || m->arrive[i];
+	if (tous && m->fin > m->t + 800) m->fin = m->t + 800;
+	if (m->t >= m->fin) m->fini = true;
+}
+
+// ───────────── Coup d'œil et Va-et-vient : combien ? ─────────────
+static int pointsCompte(int r, int bon) { int e = abs(r - bon); return r < 0 ? 0 : e == 0 ? 3 : e == 1 ? 1 : 0; }
+static void compteTour(Partie *P) {
+	Mini *m = &P->m; m->tour++; m->phase = CO_MONTRE; for (int i = 0; i < MAXJ; i++) if (m->joue[i]) m->choix[i] = -1;
+	if (m->id == MG_COUPDOEIL) {
+		int nb = 0; m->nFormes = 12 + m->tour * 3 + entier(ALEA, 0, 3); m->demande = entier(ALEA, 0, 3); m->finPhase = m->t + 3500;
+		for (int i = 0; i < m->nFormes; i++) { Forme *f = &m->formes[i]; int x = 0, y = 0;
+			for (int e = 0; e < 40; e++) { bool ok = true; x = entier(ALEA, 6, 94); y = entier(ALEA, 9, 91); for (int k = 0; k < i; k++) { float dx = (m->formes[k].x - x) * 1.5f, dy = m->formes[k].y - y; if (dx * dx + dy * dy < 210) ok = false; } if (ok) break; }
+			*f = (Forme){entier(ALEA, 0, 3), x, y, entier(ALEA, 0, 5), entier(ALEA, 80, 125)}; nb += f->genre == m->demande; }
+		while (nb < 2) { Forme *f = &m->formes[entier(ALEA, 0, m->nFormes - 1)]; if (f->genre != m->demande) { f->genre = m->demande; nb++; } }
+		m->reponse = nb;
+		for (int i = 0; i < MAXJ; i++) if (botJoue(P, i)) { Talent s = talent(P, i); float r = hasard(ALEA); int e = r < s.adresse * .75f ? 0 : r < s.adresse * .97f ? 1 : 2; m->botV[i] = nb + (hasard(ALEA) < .5f ? -e : e); if (m->botV[i] < 0) m->botV[i] = 0; }
+	} else { m->dedans = m->depart0 = entier(ALEA, 1, 4); m->nMouv = 9 + m->tour * 4; m->mouv = 0; m->mouvA = 0; m->finPhase = m->t + 2500; for (int i = 0; i < MAXJ; i++) m->botV[i] = m->dedans; }
+}
+static void compteRepond(Mini *m, int i, int v) {
+	if (m->phase != CO_REPOND || !m->joue[i] || m->choix[i] >= 0 || v < 0 || v > 99) return;
+	m->choix[i] = v; m->dep[i] += m->id == MG_COUPDOEIL ? m->t - m->depart : 0; bool tous = true; for (int k = 0; k < MAXJ; k++) tous &= !m->joue[k] || m->choix[k] >= 0; if (tous) m->finPhase = m->t + 400;
+}
+static void compteTick(Partie *P) {
+	Mini *m = &P->m;
+	if (m->phase == CO_REPOND) for (int i = 0; i < MAXJ; i++) if (botJoue(P, i) && m->t >= m->botA[i]) compteRepond(m, i, m->botV[i]);
+	if (m->t < m->finPhase) return;
+	if (m->phase == CO_MONTRE) {
+		if (m->id == MG_VAETVIENT && m->mouv < m->nMouv) {
+			m->sort = m->dedans > 0 && (m->dedans >= 9 || hasard(ALEA) < .45f); int q = hasard(ALEA) < .25f ? 2 : 1; if (m->sort && q > m->dedans) q = m->dedans;
+			m->demande = q; m->dedans += m->sort ? -q : q; m->mouv++; m->mouvA = m->t; m->finPhase = m->t + (uint32_t)(fmaxf(420, 900 - m->tour * 150) * (.7f + hasard(ALEA) * .6f));
+			for (int i = 0; i < MAXJ; i++) if (botJoue(P, i) && hasard(ALEA) <= talent(P, i).adresse * .985f) m->botV[i] += m->sort ? -q : q;
+			return; }
+		if (m->id == MG_VAETVIENT) m->reponse = m->dedans;
+		m->phase = CO_REPOND; m->depart = m->t; m->finPhase = m->t + (m->id == MG_VAETVIENT ? 9000 : 8000);
+		for (int i = 0; i < MAXJ; i++) if (botJoue(P, i)) { Talent s = talent(P, i); if (m->botV[i] < 0) m->botV[i] = 0; m->botA[i] = m->t + (uint32_t)fminf(7000, fmaxf(900, gauss(ALEA, 2500 / s.vitesse, 450 + s.chaos * 1200))); }
+	} else if (m->phase == CO_REPOND) {
+		for (int i = 0; i < MAXJ; i++) if (m->joue[i]) { int p = pointsCompte(m->choix[i], m->reponse); m->score[i] += p; m->pts[i] = m->score[i]; m->flash[i] = p ? 1 : -1; m->flashA[i] = m->t; }
+		m->phase = CO_REVELE; m->finPhase = m->t + 2900;
+	} else if (m->tour < (m->id == MG_VAETVIENT ? 3 : 4)) compteTour(P);
+	else m->fini = true;
+}
+
+// ───────────── Tour de cadeaux ─────────────
+static float cadeauPeriode(int k) { return fmaxf(950, 2300 - k * 110); }
+int cadeauCentre(int k, int t) { return (int)lroundf(500 + 340 * sinf(TOUR_F * t / cadeauPeriode(k))); }
+static void botCadeau(Partie *P, int i) {
+	Mini *m = &P->m; Tour *o = &m->tours[i]; Talent s = talent(P, i); float per = cadeauPeriode(o->nb), mil = (o->b[o->nb][0] + o->b[o->nb][1]) / 2.f, ph = asinf(borneF((mil - 500) / 340)) / TOUR_F, mieux = 1e9f;
+	for (int n = 0; n < 6; n++) { float a = (ph + n) * per, b = (.5f - ph + n) * per; if (a > 700 && a < mieux) mieux = a; if (b > 700 && b < mieux) mieux = b; }
+	m->botA[i] = o->nait + (uint32_t)fmaxf(100, fminf(6800, mieux + gauss(ALEA, 0, 15 + (1 - s.adresse) * 260 + s.chaos * 60)));
+}
+static void cadeauLache(Partie *P, int i, int t) {
+	Mini *m = &P->m; Tour *o = &m->tours[i]; if (!m->joue[i] || o->fini || t < 0 || m->t >= m->fin) return;
+	int16_t *h = o->b[o->nb]; int c = cadeauCentre(o->nb, t), mil = (h[0] + h[1]) / 2, l = h[1] - h[0], g = c - l / 2, d = c + l / 2; bool par = abs(c - mil) <= 16;
+	if (par) { g = h[0]; d = h[1]; } else { if (g < h[0]) g = h[0]; if (d > h[1]) d = h[1]; }
+	if (d - g <= 5) { o->fini = o->tombe = true; m->flash[i] = -1; }
+	else { o->nb++; o->b[o->nb][0] = g; o->b[o->nb][1] = d; m->flash[i] = par ? 2 : 1; m->score[i] = o->nb; m->pts[i] = o->nb * 1000 + (d - g); if (o->nb >= CADEAUX) o->fini = true; else { o->nait = m->t + 500; if (P->j[i].bot) botCadeau(P, i); } }
+	m->flashA[i] = m->t;
+}
+static void cadeauxDebut(Partie *P) { Mini *m = &P->m; m->fin = D_CADEAUX; for (int i = 0; i < MAXJ; i++) if (m->joue[i]) { Tour *o = &m->tours[i]; memset(o, 0, sizeof *o); o->b[0][0] = 300; o->b[0][1] = 700; o->nait = 500; if (P->j[i].bot) botCadeau(P, i); } }
+static void cadeauxTick(Partie *P) {
+	Mini *m = &P->m; bool tous = true;
+	for (int i = 0; i < MAXJ; i++) if (m->joue[i] && !m->tours[i].fini) { Tour *o = &m->tours[i]; tous = false; if (m->t < o->nait) continue; int t = m->t - o->nait; if (P->j[i].bot && m->t >= m->botA[i]) cadeauLache(P, i, m->botA[i] - o->nait); else if (t >= 7000) cadeauLache(P, i, 7000); }
+	if (tous && m->fin > m->t + 1200) m->fin = m->t + 1200;
+	if (m->t >= m->fin) m->fini = true;
 }
 
 // ───────────── Escalier secret ─────────────
@@ -228,6 +365,7 @@ static void appuiTick(Partie *P) {
 static int humainApres(const Partie *P, int i) { for (i++; i < MAXJ; i++) if (P->m.joue[i] && !P->j[i].bot) return i; return -1; }
 static void escDonne(Partie *P, int i) {
 	Mini *m = &P->m; m->aQui = i;
+	if (P->reseau) { m->phase = ESC_CHOIX; m->finPhase = m->t + 7000; return; }        // chacun a sa console : tous choisissent en même temps
 	if (i < 0) { m->phase = ESC_CHOIX; m->finPhase = m->t + 700; return; }
 	m->phase = P->nHum > 1 ? ESC_CACHE : ESC_CHOIX; m->finPhase = m->t + 7000;
 }
@@ -245,13 +383,14 @@ static void escTour(Partie *P) {
 }
 static void escChoisit(Partie *P, int i, int v) {
 	Mini *m = &P->m; if (m->phase != ESC_CHOIX || !m->joue[i] || v < 1 || v > 3 || m->choix[i]) return;
-	m->choix[i] = v; if (!P->j[i].bot) escDonne(P, humainApres(P, i));
+	m->choix[i] = v; if (!P->j[i].bot && !P->reseau) escDonne(P, humainApres(P, i));
 }
 static void escTick(Partie *P) {
 	Mini *m = &P->m;
 	if (m->phase == ESC_CACHE) return;                       // on attend que le joueur ait la console en main
 	if (m->phase == ESC_CHOIX) {
-		if (m->aQui >= 0) {
+		if (P->reseau) { bool tous = true; for (int i = 0; i < MAXJ; i++) { if (botJoue(P, i) && !m->choix[i] && m->t >= m->botA[i]) m->choix[i] = m->botV[i]; tous &= !m->joue[i] || m->choix[i]; } if (tous && m->finPhase > m->t + 700) m->finPhase = m->t + 700; }
+		else if (m->aQui >= 0) {
 			for (int i = 0; i < MAXJ; i++) if (botJoue(P, i) && !m->choix[i] && m->t >= m->botA[i]) m->choix[i] = m->botV[i];
 			if (m->t >= m->finPhase) escChoisit(P, m->aQui, 1);
 			return;
@@ -331,14 +470,17 @@ static void miniDemarre(Partie *P) {            // au début de chaque passage
 	Mini *m = &P->m;
 	m->t = 0; m->tour = 0; m->phase = 0; m->fini = false; m->fin = 0; m->prochaine = 600; m->taupeId = 0;
 	memset(m->taupes, 0, sizeof m->taupes); m->graine = (uint32_t)(hasard(ALEA) * 1e6f) * 977u + P->manche;
-	bool partage = P->nHum > 1 && m->id != MG_ESCALIER;
+	bool partage = P->nHum > 1 && m->id != MG_ESCALIER && !P->reseau;
 	for (int i = 0; i < MAXJ; i++) m->joue[i] = P->participe[i] && (!partage || (P->j[i].bot ? P->passe == 0 : P->humains[P->passe] == i));
 	switch (m->id) {
 		case MG_DEGAINE: degTour(P); break;
 		case MG_CALCUL: m->fin = D_CALCUL; m->q = question(m->graine, 0); for (int i = 0; i < MAXJ; i++) if (botJoue(P, i)) botCalcul(P, i); break;
 		case MG_COULEURS: m->fin = D_COULEURS; m->c = couleurs(m->graine, 0); for (int i = 0; i < MAXJ; i++) if (botJoue(P, i)) botCouleurs(P, i); break;
-		case MG_TAUPES: m->fin = D_TAUPES; break;
-		case MG_CHRONO: case MG_TREMPLIN: appuiTour(P); break;
+		case MG_TAUPES: case MG_BANDITS: m->fin = D_TAUPES; break;
+		case MG_CHRONO: case MG_TREMPLIN: case MG_LIANE: case MG_PHOTO: case MG_RESSORT: appuiTour(P); break;
+		case MG_LABYRINTHE: labyrinthe(P); break;
+		case MG_COUPDOEIL: case MG_VAETVIENT: compteTour(P); break;
+		case MG_CADEAUX: cadeauxDebut(P); break;
 		case MG_ESCALIER: escTour(P); break;
 		case MG_GOBELETS: gobTour(P); break;
 	}
@@ -347,8 +489,11 @@ static void miniTick(Partie *P) {
 	switch (P->m.id) {
 		case MG_DEGAINE: degTick(P); break;
 		case MG_CALCUL: case MG_COULEURS: questionsTick(P); break;
-		case MG_TAUPES: taupesTick(P); break;
-		case MG_CHRONO: case MG_TREMPLIN: appuiTick(P); break;
+		case MG_TAUPES: case MG_BANDITS: taupesTick(P); break;
+		case MG_CHRONO: case MG_TREMPLIN: case MG_LIANE: case MG_PHOTO: case MG_RESSORT: appuiTick(P); break;
+		case MG_LABYRINTHE: labTick(P); break;
+		case MG_COUPDOEIL: case MG_VAETVIENT: compteTick(P); break;
+		case MG_CADEAUX: cadeauxTick(P); break;
 		case MG_ESCALIER: escTick(P); break;
 		case MG_GOBELETS: gobTick(P); break;
 	}
@@ -359,11 +504,24 @@ void partieJoue(Partie *P, int i, int v) {
 		case MG_DEGAINE: degAppui(m, i); break;
 		case MG_CALCUL: calculRepond(P, i, v); break;
 		case MG_COULEURS: couleursRepond(P, i, v); break;
-		case MG_TAUPES: taupeTape(m, i, v); break;
-		case MG_CHRONO: case MG_TREMPLIN: appuie(m, i); break;
-		case MG_ESCALIER: if (i == m->aQui) escChoisit(P, i, v); break;
+		case MG_TAUPES: case MG_BANDITS: taupeTape(m, i, v); break;
+		case MG_CHRONO: case MG_TREMPLIN: case MG_LIANE: case MG_PHOTO: case MG_RESSORT: appuie(m, i); break;
+		case MG_LABYRINTHE: labPasse(m, i, v); break;
+		case MG_COUPDOEIL: case MG_VAETVIENT: compteRepond(m, i, v); break;
+		case MG_CADEAUX: cadeauLache(P, i, (int)(m->t - m->tours[i].nait)); break;
+		case MG_ESCALIER: if (i == m->aQui || P->reseau) escChoisit(P, i, v); break;
 		case MG_GOBELETS: gobChoisit(P, i, v); break;
 	}
+}
+void partieJoueA(Partie *P, int i, int v, int mesure) {
+	Mini *m = &P->m; uint32_t t = m->t, t2 = t; if (P->etape != ET_JEU || i < 0 || i >= P->n) return;
+	if (m->id == MG_DEGAINE && m->phase == DEG_GO && mesure >= 0) t2 = m->goA + mesure;
+	else if (minuteur(m->id) && m->phase == CH_COURSE) t2 = m->depart + (mesure < 0 ? 0 : mesure);
+	else if (m->id == MG_CADEAUX) t2 = m->tours[i].nait + (mesure < 0 ? 0 : mesure);
+	else if (m->id == MG_TAUPES || m->id == MG_BANDITS || m->id == MG_LABYRINTHE) t2 = mesure < 0 ? 0 : mesure;
+	if (t2 > t) t2 = t;
+	if (t - t2 > 1500) t2 = t - 1500 > t ? 0 : t - 1500;        // on ne remonte pas plus loin : au pire, un très mauvais signal
+	m->t = t2; partieJoue(P, i, v); m->t = t;
 }
 static void etape(Partie *P, Etape e, uint32_t dans) { P->etape = e; P->finEtape = dans ? P->t + dans : 0; }
 static bool devant(const Mini *m, int a, int b) { return m->pts[a] != m->pts[b] ? m->pts[a] > m->pts[b] : m->pts[a] && m->dep[a] < m->dep[b]; }
@@ -393,8 +551,8 @@ static void manche(Partie *P) {
 	for (int i = 0; i < NB_MG; i++) if ((!tous || P->choisis[i]) && (i != P->dernierMini || tous == 1)) l[n++] = i;
 	P->manche++; memset(&P->m, 0, sizeof P->m); P->m.id = P->dernierMini = l[entier(ALEA, 0, n - 1)];
 	P->nHum = P->passe = 0;
-	for (int i = 0; i < MAXJ; i++) { P->participe[i] = enVie(P, i); P->gain[i] = 0; P->sorti[i] = false; P->place[i] = -1; P->record[i] = false; if (P->participe[i] && !P->j[i].bot) P->humains[P->nHum++] = i; }
-	etape(P, ET_REGLES, P->nHum ? 0 : 5000);
+	for (int i = 0; i < MAXJ; i++) { P->participe[i] = enVie(P, i); P->gain[i] = 0; P->sorti[i] = false; P->place[i] = -1; P->record[i] = P->pret[i] = false; if (P->participe[i] && !P->j[i].bot) P->humains[P->nHum++] = i; }
+	etape(P, ET_REGLES, P->reseau ? 25000 : P->nHum ? 0 : 5000);
 }
 static void resultats(Partie *P) {
 	int der = 0; Mini *m = &P->m;
@@ -407,10 +565,10 @@ static void resultats(Partie *P) {
 		if (P->regle == REGLE_VIES) { if (der > 0 && P->place[i] == der) { P->gain[i] = -1; if (--P->j[i].vies <= 0) { P->j[i].elimine = P->sorti[i] = true; P->j[i].score = P->manche; } } }
 		else { P->gain[i] = P->place[i] == 0 ? 3 : P->place[i] == 1 ? 1 : 0; P->j[i].score += P->gain[i]; }
 	}
-	etape(P, ET_RESULTATS, P->nHum ? 0 : 5000);
+	etape(P, ET_RESULTATS, P->reseau ? 7000 : P->nHum ? 0 : 5000);
 }
 static void joue(Partie *P) { etape(P, ET_JEU, 0); miniDemarre(P); }
-static void passage(Partie *P) { if (P->nHum > 1 && P->m.id != MG_ESCALIER) etape(P, ET_PASSE, 0); else etape(P, ET_DECOMPTE, D_DECOMPTE); }
+static void passage(Partie *P) { if (P->nHum > 1 && P->m.id != MG_ESCALIER && !P->reseau) etape(P, ET_PASSE, 0); else etape(P, ET_DECOMPTE, D_DECOMPTE); }
 
 void partieSuite(Partie *P) {
 	switch (P->etape) {
@@ -425,17 +583,34 @@ void partieAvance(Partie *P, uint32_t dt) {
 	P->t += dt;
 	if (P->etape == ET_JEU) {
 		P->m.t += dt; miniTick(P);
-		if (P->m.fini) { if (P->nHum > 1 && P->m.id != MG_ESCALIER && P->passe + 1 < P->nHum) { P->passe++; etape(P, ET_PASSE, 0); } else resultats(P); }
+		if (P->m.fini) { if (!P->reseau && P->nHum > 1 && P->m.id != MG_ESCALIER && P->passe + 1 < P->nHum) { P->passe++; etape(P, ET_PASSE, 0); } else resultats(P); }
 	} else if (P->finEtape && P->t >= P->finEtape) {
 		if (P->etape == ET_DECOMPTE) joue(P); else partieSuite(P);
 	}
 }
 void partieFinRapide(Partie *P) { for (int k = 0; k < 4000000 && P->etape != ET_PODIUM && !partieHumainsEnVie(P); k++) partieAvance(P, 20); }
 int partieHumain(const Partie *P) {
-	if (P->enLigne) return P->moi >= 0 && P->participe[P->moi] ? P->moi : -1;
+	if (P->enLigne || P->reseau) return P->moi >= 0 && P->participe[P->moi] ? P->moi : -1;
 	if (!P->nHum) return -1;
 	if (P->m.id == MG_ESCALIER) return P->etape == ET_JEU ? (P->m.aQui >= 0 ? P->m.aQui : P->nHum == 1 ? P->humains[0] : -1) : P->humains[0];
 	return P->humains[P->passe];
+}
+void partiePret(Partie *P, int i) {
+	if (P->etape != ET_REGLES || i < 0 || i >= P->n) return;
+	P->pret[i] = true; for (int k = 0; k < P->n; k++) if (P->participe[k] && !P->j[k].bot && !P->pret[k]) return;
+	partieSuite(P);
+}
+void partieDevientBot(Partie *P, int i) {
+	if (i < 0 || i >= P->n || P->j[i].bot) return;
+	Mini *m = &P->m; P->j[i].bot = true; P->j[i].profil = -1; P->nHum = 0; for (int k = 0; k < P->n; k++) if (P->participe[k] && !P->j[k].bot) P->humains[P->nHum++] = k;
+	m->botA[i] = m->t + 1500; m->botV[i] = 1 + i % 3; if (m->id == MG_CADEAUX && m->joue[i] && !m->tours[i].fini) botCadeau(P, i);
+	if (P->etape == ET_REGLES) for (int k = 0; k < P->n; k++) if (P->pret[k]) { partiePret(P, k); break; }
+}
+void partieVue(Partie *P) {
+	Mini *m = &P->m; int h = P->moi; if (!P->reseau || h < 0 || P->etape != ET_JEU || !m->joue[h]) return;
+	if (m->id == MG_CALCUL) m->q = question(m->graine, m->index[h]);
+	if (m->id == MG_COULEURS) m->c = couleurs(m->graine, m->index[h]);
+	if (m->id == MG_ESCALIER) m->aQui = m->phase == ESC_CHOIX && !m->choix[h] ? h : -1;
 }
 int partieHumainsEnVie(const Partie *P) { int n = 0; for (int i = 0; i < P->n; i++) n += enVie(P, i) && !P->j[i].bot; return n; }
 
