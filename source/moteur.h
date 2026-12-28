@@ -20,7 +20,8 @@ typedef enum { FACILE, MOYEN, DIFFICILE } Difficulte;
 typedef enum { EQUILIBRE, AGRESSIF, PRECIS, GLITCH, NB_PERSOS } Perso;
 typedef enum { REGLE_VIES, REGLE_SCORE } Regle;
 typedef enum { ET_REGLES, ET_PASSE, ET_DECOMPTE, ET_JEU, ET_RESULTATS, ET_PODIUM, ET_TABLE } Etape;        // ET_TABLE : tout ce qui se passe entre les mini-jeux (modes.c)
-typedef enum { MO_SURVIE, MO_LIBRE, MO_BATAILLE, MO_SOLO, MO_DEFIS, MO_ROUE, MO_PAIRES, MO_LOTO, MO_QUIZ, MO_TICTAC, MO_PLATEAU, NB_MODES } Mode;
+typedef enum { MO_SURVIE, MO_LIBRE, MO_BATAILLE, MO_SOLO, MO_DEFIS, MO_ROUE, MO_PAIRES, MO_LOTO, MO_QUIZ, MO_TICTAC, MO_PLATEAU,
+	MO_MOTS, MO_AMITIE, MO_INTRUS, MO_TRIOS, MO_BATEAU, MO_BARATIN, MO_DESSIN, MO_CRIS, MO_CACHE, MO_VOYAGE, MO_ILE, MO_KERMESSE, NB_MODES } Mode;
 
 typedef struct { const char *nom, *regles, *commandes; } FicheMini;
 extern const FicheMini FICHES[NB_MG];
@@ -121,14 +122,15 @@ typedef struct {
 	uint32_t debut, fin;                                // fin 0 : on attend le joueur
 	uint32_t botA[MAXJ]; int botV[MAXJ];
 	int valeur, val2, serie, reussis; int8_t verdict;   // corde, banque, cœurs... ; verdict : dernière manche, 1 réussie, -1 ratée
+	bool secret; uint8_t rev; int8_t refus; uint32_t refusA; int refusDe;      // secret : on passe la console à aQui ; rev : l'état a changé sans changer d'étape ; refus : texte refusé
 	uint8_t equipe[MAXJ]; int8_t choix[MAXJ]; uint8_t bonus[MAXJ], joues[NB_MG];
-	int segment, lances, options[3], nOpt, chance, bataille, seul, adv; bool finale; char texte[176];       // roue
+	int segment, lances, options[3], nOpt, chance, bataille, seul, adv; bool finale; char texte[240];       // roue
 	Avatar pers[VISAGES]; int8_t trouve[VISAGES], ret[2]; uint8_t bouge[VISAGES], mem[VISAGES]; int nRet, coeurs;      // paires
 	uint8_t grille[MAXJ][16], sac[34]; uint16_t coche[MAXJ]; int nSac, tire; uint32_t sortis; uint8_t aChoisir;         // loto
 	uint8_t questions[30]; int question, vedette;       // quiz
 	int tache, cible; uint8_t elem[8]; int nElem, chaleur; uint32_t boum, meche, glisse;                                // tic-tac
 } Table;
-typedef struct { const char *nom, *accroche, *etapes[3]; int choix[3]; const char *unite; } FicheMode; extern const FicheMode MODES[NB_MODES];
+typedef struct { const char *nom, *accroche, *etapes[3]; int choix[5]; const char *unite; } FicheMode; extern const FicheMode MODES[NB_MODES];
 typedef struct { uint8_t genre; int16_t v; const char *nom; uint32_t coul; } Case;
 enum { RG_GAIN, RG_PERTE, RG_MOITIE, RG_BANQUE, RG_MULTI, RG_BATAILLE, RG_SEUL, RG_DUEL, RG_CHANCE };
 // Plateau (plateau.c)
@@ -140,15 +142,16 @@ enum { PL_TOUR, PL_LANCE, PL_ROULE, PL_TOTAL, PL_BOUGE, PL_CHOIX, PL_BOUTIQUE, P
 typedef struct { uint8_t type, suiv[2], nb, det; int16_t x, z; } CaseP;              // x, z : centièmes ; det : détour
 typedef struct {
 	CaseP c[CASES]; int nc, fin, nf; uint8_t fo[6][5]; uint32_t graine; uint16_t dist[CASES];      // fo : embranchement, première case du détour, retour, longueurs
-	uint8_t pos[MAXJ], ordre[MAXJ], bonus[MAXJ], obj[MAXJ][2], saute[MAXJ], trace[MAXJ][TRACE]; int nTrace[MAXJ];      // bonus : faces du dé bonus ; obj : numéros d'OBJETS
+	uint8_t pos[MAXJ], ordre[MAXJ], bonus[MAXJ], obj[MAXJ][4], saute[MAXJ], trace[MAXJ][TRACE]; int nTrace[MAXJ];      // bonus : faces du dé bonus ; obj : numéros d'OBJETS
 	int rang, but, nDes, reste, total, pipe, utilise, vue, brouille, effet, grise, compte, nChemin; uint8_t face[3], genre[3], val[3], sort[3], chemin[CHEMIN]; bool defi;
 } Plateau;
 typedef struct { const char *nom; int prix; const char *aide; } Objet; extern const Objet OBJETS[5];
+#include "etats.h"
 #define PASSER -9                                       // le joueur ne veut pas attendre la suite
 
 typedef struct {
 	Joueur j[MAXJ]; int n;
-	Mode mode; uint8_t opt[NB_MODES]; Difficulte niveau; Table tb; Plateau pl;      // opt : 0 à 2, la longueur choisie ; niveau : celui des bots en ce moment
+	Mode mode; uint8_t opt[NB_MODES]; Difficulte niveau; Table tb; Plateau pl; Etats x; int8_t tricheur; bool perdu;      // opt : 0 à 2, la longueur choisie ; niveau : celui des bots en ce moment
 	Regle regle; int viesDepart, cible; Difficulte diff; bool choisis[NB_MG];
 	int manche; Etape etape; uint32_t t, finEtape;
 	int dernierMini; Mini m;
@@ -157,7 +160,7 @@ typedef struct {
 	int place[MAXJ];                    // 0 = premier de la manche ; -1 = n'a pas joué
 	int gain[MAXJ]; bool sorti[MAXJ];   // vie perdue (-1) ou points gagnés ; éliminé à cette manche
 	bool gagnant[MAXJ]; int rang[MAXJ]; // podium
-	uint32_t alea;
+	uint32_t alea; Soiree so; uint8_t equipes; ReglesPlateau rp;      // tricheur : l'intrus pendant son mini-jeu ; perdu : tout le monde a perdu (Bateau) ; equipes : 0, 2, 3 ou 4 (Plateau)
 	// valeurs de la manche pour les records
 	bool record[MAXJ];
 	// en ligne : la partie suit le serveur (voir ligne.c), le moteur ne décide plus de rien
@@ -228,3 +231,19 @@ int tremplinMetres(int t, int rampe);
 extern const char *NOMS_COULEURS[5];
 // Durées (ms)
 enum { D_DECOMPTE = 3000, D_CALCUL = 35000, D_COULEURS = 35000, D_TAUPES = 30000, D_LAB = 45000, D_CADEAUX = 55000, D_BALLONS = 30000, D_PERLES = 30000, D_PAIRES = 60000, D_PIRATAGE = 60000, D_PUZZLE = 40000, D_TRI = 40000, D_ESCARGOTS = 26000, D_HAIES = 32000, D_LUNE = 32000, D_CHRONO_VISIBLE = 3000 };
+
+// modes2.c, voyage.c, ile.c, kermesse.c, soiree.c : les modes de la 0.5
+typedef struct { void (*debut)(Partie *P); void (*tick)(Partie *P); void (*joue)(Partie *P, int i, int v); void (*resultat)(Partie *P); void (*suite)(Partie *P); } ModeX; extern const ModeX MODEX[NB_MODES];
+enum { RF_RIEN, RF_VRAI, RF_DEJA, RF_PRESQUE, RF_MOT };                   // pourquoi un texte est refusé
+void tableEcrit(Partie *P, int i, const char *s);                           // texte envoyé par un joueur
+void tableEncre(Partie *P, int i, int k, int pts);                          // morceau de dessin : au rang k, deux points (4 octets) ; k = -1 : ne garder que pts éléments
+bool encrePlus(Encre *e, int a, int b); int encreAnnule(const Encre *e);     // annule : combien garder pour enlever le dernier trait
+void normalise(const char *s, char *d, int n); bool memeReponse(const char *a, const char *b); int jugeMot(const char *prop, const char *mot);      // 2 juste, 1 presque, 0 non
+void masqueMot(const char *mot, uint32_t montre, char *d, int n);
+int amitieTaux(const Partie *P, int a, int b); bool modePassable(const Partie *P); bool astuce(const Partie *P, int h, char *b, int n);
+float couple(int verge, int taille, int place); bool placeLibre(const EtatBateau *b, int verge, int place); int trioLignes(const Perso3 *p); extern const uint8_t TRIO_COULEURS[7];
+extern const char *BETES[8]; int globeVoisins(int de, int pas, uint8_t opt[], uint8_t chemins[][8], uint8_t nCh[]); int globeDist(int a, int b); void nomCarte(CarteT c, char *b, int n);
+#define SONNERIE 10000
+// soirée
+extern const uint8_t SOIREE_POINTS[8]; bool soireeMode(int m); bool modeJouable(const Partie *P, int m); void soireeCompose(Partie *P, int n, uint32_t graine); void soireeLance(Partie *P, uint32_t graine); void soireeCompte(Partie *P); bool soireeSuite(Partie *P, uint32_t graine); void soireeFin(Partie *P); void soireeRangs(const Partie *P, int *rang);
+int plateauLongueur(const Partie *P); void plateauPerso(ReglesPlateau *r); bool memeEquipe(const Partie *P, int a, int b); extern const char *EQUIPES[4]; extern const uint32_t COUL_EQUIPE[4];

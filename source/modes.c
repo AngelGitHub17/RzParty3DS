@@ -1,14 +1,7 @@
 // Les modes de RzParty autres que Survie. Un mini-jeu, puis une étape ET_TABLE (P->tb) qui dit ce qui se passe entre deux mini-jeux.
 // Règles reprises de packages/server/src/game/modes. Pour ajouter un mode : son nom dans Mode (moteur.h), sa fiche dans MODES, ses quatre fonctions
 // (debut, resultat, suite, tick/joue) ici, son écran dans ecrans3.c, sa lecture en ligne dans ligne3.h.
-#include "moteur.h"
-#include <math.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#define ALEA (&P->alea)
-#define T (&P->tb)
-#define TOUS(i) for (int i = 0; i < P->n; i++)
+#include "outilsmodes.h"
 const FicheMode MODES[NB_MODES] = {
 	{"Survie", "Des mini-jeux à la chaîne, le dernier debout gagne.", {"Les mini-jeux s'enchaînent sans plateau.", "Le dernier perd une vie (ou le premier marque des points, selon le réglage).", "Il ne reste qu'un joueur : il a gagné !"}, {0}, ""},
 	{"Jeu libre", "Vous choisissez chaque mini-jeu.", {"Le chef choisit le mini-jeu suivant dans la liste.", "3, 2 ou 1 point selon la place.", "Le plus de points après la dernière manche gagne."}, {5, 10, 15}, "%d manches"},
@@ -20,23 +13,25 @@ const FicheMode MODES[NB_MODES] = {
 	{"Bingo des copains", "Un bingo de personnages, à toucher vite.", {"Choisis ta grille de 16 personnages.", "Quand un personnage sort, touche-le avant la boule suivante.", "La première ligne de 4 gagne."}, {0}, ""},
 	{"Quiz entre amis", "Qui connaît le mieux ses amis ?", {"Un joueur répond en secret à une question sur lui.", "Les autres devinent sa réponse.", "Un point par bonne réponse, le plus de points gagne."}, {5, 8, 12}, "%d questions"},
 	{"Tic-tac-boum", "Désamorce, passe la bombe, respire.", {"Réussis la consigne affichée pour passer la bombe.", "Une erreur raccourcit la mèche.", "Le moins de BOUM à la fin gagne."}, {3, 5, 8}, "%d bombes"},
-	{"Plateau", "La grande course, avec pièces, objets et raccourcis.", {"Un mini-jeu décide de l'ordre, puis chacun lance le dé à son tour.", "Les cases donnent ou prennent des pièces ; la boutique vend des objets.", "Le premier arrivé au bout du plateau gagne le défi final... et la partie !"}, {30, 45, 60}, "%d cases"}};
-int modeOption(const Partie *P) { return MODES[P->mode].choix[P->opt[P->mode] % 3]; }
-static int humains(const Partie *P) { int n = 0; TOUS(i) n += !P->j[i].bot; return n; }
-static bool partage(const Partie *P) { return !P->reseau && !P->enLigne && humains(P) > 1; }           // plusieurs joueurs sur une seule console
-const char *modeManque(const Partie *P) { if (P->n < 2) return "Il faut 2 joueurs"; if ((P->mode == MO_SOLO || P->mode == MO_DEFIS) && humains(P) == P->n) return "Il faut un bot"; return NULL; }
+	{"Plateau", "La grande course, avec pièces, objets et raccourcis.", {"Un mini-jeu décide de l'ordre, puis chacun lance le dé à son tour.", "Les cases donnent ou prennent des pièces ; la boutique vend des objets.", "Le premier arrivé au bout du plateau gagne le défi final... et la partie !"}, {30, 45, 60, 80, 100}, "%d cases"},
+	{"Bombe à mots", "Un mot de la catégorie, vite, avant l'explosion.", {"Celui qui tient la bombe donne un mot de la catégorie.", "Le mot est accepté : la bombe passe au voisin.", "Elle explose dans tes mains : un BOUM. Le moins de BOUM gagne."}, {3, 5, 8}, "%d bombes"},
+	{"Test d'amitié", "Mesurez votre complicité, duo par duo.", {"Répondez en secret aux mêmes questions.", "Plus deux joueurs répondent pareil, plus leur duo monte.", "Le taux d'amitié de chaque duo est révélé à la fin."}, {5, 10, 15}, "%d questions"},
+	{"L'intrus", "Un tricheur se cache parmi vous.", {"À chaque mini-jeu, un joueur reçoit en secret de quoi tricher.", "Ensuite, chacun désigne celui qu'il soupçonne.", "Bon soupçon : +2. Tricheur jamais repéré : +3."}, {3, 5, 7}, "%d manches"},
+	{"Trios", "Rassemble trois personnages de la même couleur.", {"Un mini-jeu décide de l'ordre pour se servir au centre.", "Échange un de tes personnages pour former des rangées.", "Une rangée vaut 3 points, deux d'un coup 10."}, {4, 6, 8}, "%d tours"},
+	{"Bateau d'équilibre", "Embarquez tout le monde sans chavirer.", {"Un mini-jeu donne à chacun un personnage, petit si on a bien joué.", "Pose-le sur la vergue de sa couleur, en gardant l'équilibre.", "Embarquez assez de monde sans faire chavirer le bateau."}, {15, 20, 0}, "%d marins"},
+	{"Baratin", "Invente un mensonge crédible, démasque la vérité.", {"Une phrase vraie mais étonnante, avec un trou : invente de quoi le remplir.", "Tout est mélangé avec la vraie réponse : vote pour celle que tu crois.", "2 points pour la vraie, 1 point par joueur que tu as piégé."}, {5, 8, 12}, "%d phrases"},
+	{"Gribouillis", "Dessine un mot secret, fais-le deviner aux autres.", {"Choisis un mot et dessine-le au stylet. Ni lettres, ni chiffres !", "Les autres devinent ; des lettres se dévoilent peu à peu.", "Plus on trouve vite, plus on marque. Le dessinateur aussi."}, {1, 2, 3}, "%d dessins/j."},
+	{"Cris en folie", "Attrape la console qui fait le bon cri.", {"Montez le son et posez vos 3DS au milieu de la table.", "Une bête s'affiche : attrape la console qui pousse son cri.", "Touche ton visage dessus. Le premier au score gagne."}, {3, 5, 7}, "%d points"},
+	{"Cache-cache", "Une vraie partie de cache-cache avec les consoles.", {"Les autres ferment les yeux, le cacheur cache les 3DS (ouvertes !).", "Chaque console sonne toutes les 10 secondes.", "Trouvez-les toutes avant la fin du temps."}, {1, 2, 0}, "%d tours"},
+	{"Tour du monde", "Le tour du globe à la recherche de photos-souvenirs.", {"Un mini-jeu rapporte des pièces, puis chacun joue une carte.", "Arrête-toi pile sur une destination à la une, avec 10 pièces.", "Le plus de photos à la fin gagne."}, {6, 10, 15}, "%d tours"},
+	{"Île aux défis", "La course au sommet, avec six défis et un volcan.", {"Un mini-jeu donne l'ordre et un dé bonus aux meilleurs.", "On avance de case en case ; six défis barrent la route.", "Au sommet, il faut faire 6 ou plus pour briser la statue."}, {0}, ""},
+	{"Grande Kermesse", "Achète des stands, fais payer les visiteurs.", {"Lance les dés et achète les stands libres où tu t'arrêtes.", "Quand un autre s'arrête chez toi, il te paie.", "Après le dernier tour, le plus riche gagne."}, {8, 12, 16}, "%d tours"}};
+int modeOption(const Partie *P) { if (P->mode == MO_PLATEAU && P->rp.perso) return P->rp.cases; return MODES[P->mode].choix[P->opt[P->mode] % 5]; }
+const char *modeManque(const Partie *P) { if (P->n < 2) return "Il faut 2 joueurs"; if ((P->mode == MO_SOLO || P->mode == MO_DEFIS) && humains(P) == P->n) return "Il faut un bot"; if (P->mode == MO_CRIS || P->mode == MO_CACHE) { if (!P->reseau && !P->enLigne) return "Il faut plusieurs 3DS"; if (humains(P) < 2) return "Il faut 2 humains"; } return NULL; }
 int tableHumain(const Partie *P) {
 	if (P->enLigne || P->reseau) return P->moi; if (T->aQui >= 0) return P->j[T->aQui].bot ? -1 : T->aQui;
 	int h = -1, n = 0; TOUS(i) if (!P->j[i].bot) { h = i; n++; } return n == 1 ? h : -1;
 }
-static void phase(Partie *P, int ph, uint32_t dure) { P->etape = ET_TABLE; P->finEtape = 0; T->phase = ph; T->pas++; T->debut = P->t; T->fin = dure ? P->t + dure : 0; }
-static uint32_t delai(const Partie *P, int i, uint32_t humain, uint32_t bot) { return P->j[i].bot ? bot : P->reseau ? humain : 0; }      // sur une seule console, on a tout son temps
-static uint32_t tousMasque(const Partie *P) { return (1u << P->n) - 1; }
-static int devant(const Partie *P, int i) { int n = 0; TOUS(k) n += P->participe[k] && P->place[k] < P->place[i]; return n; }      // combien sont strictement devant lui
-static void gagnants(Partie *P, bool petit) { int m = 0; TOUS(i) if (!i || (petit ? P->j[i].score < m : P->j[i].score > m)) m = P->j[i].score; TOUS(i) P->gagnant[i] = P->j[i].score == m; partiePodium(P); }
-static void melange(uint32_t *g, uint8_t *l, int n) { for (int i = n - 1; i > 0; i--) { int k = entier(g, 0, i); uint8_t t = l[i]; l[i] = l[k]; l[k] = t; } }
-static void botPlusTard(Partie *P, int i, uint32_t dans, int v) { T->botA[i] = P->t + dans + 1; T->botV[i] = v; }
-static int suivantHumain(const Partie *P, int i) { for (i++; i < P->n; i++) if (!P->j[i].bot) return i; return -1; }
 
 // ───────────── Jeu libre ─────────────
 static void libreChoix(Partie *P) { if (T->tour >= modeOption(P)) { gagnants(P, false); return; } T->aQui = 0; TOUS(i) if (!P->j[i].bot) { T->aQui = i; break; } if (P->reseau) T->aQui = P->j[0].bot ? T->aQui : 0; phase(P, 0, delai(P, T->aQui, 45000, 2500)); }
@@ -227,20 +222,22 @@ static void ticTick(Partie *P) {
 
 // ───────────── Aiguillage ─────────────
 void tableDebut(Partie *P) {
-	memset(T, 0, sizeof *T); T->aQui = -1; T->segment = -1; T->tire = -1; memset(T->choix, -1, sizeof T->choix); memset(P->gagnant, 0, sizeof P->gagnant); memset(P->gain, 0, sizeof P->gain); TOUS(i) { P->j[i].vies = 0; P->participe[i] = true; } P->nHum = 0; TOUS(i) if (!P->j[i].bot) P->humains[P->nHum++] = i;
+	memset(T, 0, sizeof *T); memset(&P->x, 0, sizeof P->x); P->tricheur = -1; P->perdu = false; T->aQui = -1; T->refusDe = -1; T->segment = -1; T->tire = -1; memset(T->choix, -1, sizeof T->choix); memset(P->gagnant, 0, sizeof P->gagnant); memset(P->gain, 0, sizeof P->gain); TOUS(i) { P->j[i].vies = 0; P->participe[i] = true; } P->nHum = 0; TOUS(i) if (!P->j[i].bot) P->humains[P->nHum++] = i;
+	if (MODEX[P->mode].debut) { MODEX[P->mode].debut(P); return; }
 	switch (P->mode) {
 		case MO_LIBRE: libreChoix(P); break; case MO_BATAILLE: { uint8_t l[MAXJ]; TOUS(i) l[i] = i; melange(ALEA, l, P->n); TOUS(i) T->equipe[l[i]] = i & 1; batailleSuite(P); break; }
 		case MO_SOLO: TOUS(i) if (!P->j[i].bot) P->j[i].vies = 3; memset(T->choix, 0, sizeof T->choix); soloSuite(P); break; case MO_DEFIS: T->valeur = modeOption(P); TOUS(i) if (!P->j[i].bot) P->j[i].vies = T->valeur; defisSuite(P); break;
 		case MO_ROUE: TOUS(i) P->j[i].score = 500; T->valeur = 500; roueTour(P); break; case MO_PAIRES: pairesDebut(P); break; case MO_LOTO: lotoDebut(P); break; case MO_QUIZ: for (int i = 0; i < 30; i++) T->questions[i] = i; melange(ALEA, T->questions, 30); quizTour(P); break; case MO_PLATEAU: plateauDebut(P); break; default: ticBombe(P);
 	}
 }
-void tableResultat(Partie *P) { switch (P->mode) { case MO_LIBRE: libreResultat(P); break; case MO_BATAILLE: batailleResultat(P); break; case MO_SOLO: soloResultat(P); break; case MO_DEFIS: defisResultat(P); break; case MO_ROUE: roueResultat(P); break; case MO_PAIRES: TOUS(i) if (P->place[i] == 0) { P->gain[i] = 1; T->bonus[i]++; } break; case MO_LOTO: lotoResultat(P); break; case MO_PLATEAU: plateauResultat(P); break; default: break; } }
+void tableResultat(Partie *P) { if (MODEX[P->mode].tick) { if (MODEX[P->mode].resultat) MODEX[P->mode].resultat(P); return; } switch (P->mode) { case MO_LIBRE: libreResultat(P); break; case MO_BATAILLE: batailleResultat(P); break; case MO_SOLO: soloResultat(P); break; case MO_DEFIS: defisResultat(P); break; case MO_ROUE: roueResultat(P); break; case MO_PAIRES: TOUS(i) if (P->place[i] == 0) { P->gain[i] = 1; T->bonus[i]++; } break; case MO_LOTO: lotoResultat(P); break; case MO_PLATEAU: plateauResultat(P); break; default: break; } }
 void tableSuite(Partie *P) {
 	TOUS(i) P->participe[i] = true; memset(T->botA, 0, sizeof T->botA);
+	if (MODEX[P->mode].tick) { if (MODEX[P->mode].suite) MODEX[P->mode].suite(P); return; }
 	switch (P->mode) { case MO_LIBRE: libreChoix(P); break; case MO_BATAILLE: T->tour++; batailleSuite(P); break; case MO_SOLO: soloSuite(P); break; case MO_DEFIS: defisSuite(P); break; case MO_ROUE: if (T->finale) gagnants(P, false); else roueSuivant(P); break; case MO_PAIRES: pairesBouge(P); T->vedette = 0; pairesTour(P); break; case MO_LOTO: lotoSuite(P); break; case MO_PLATEAU: plateauSuite(P); break; default: break; }
 }
 void tableTick(Partie *P) {
-	bool f = T->fin && P->t >= T->fin;
+	if (MODEX[P->mode].tick) { MODEX[P->mode].tick(P); return; } bool f = T->fin && P->t >= T->fin;
 	switch (P->mode) {
 		case MO_LIBRE: if (f) libreJoue(P, T->aQui, -1); break; case MO_BATAILLE: case MO_DEFIS: if (f) partieMini(P, tousMasque(P), -1); break; case MO_SOLO: if (f) { uint32_t q = 0; TOUS(i) q |= (uint32_t)(P->j[i].bot || enCourse(P, i)) << i; memset(T->choix, 0, sizeof T->choix); partieMini(P, q, -1); } break;
 		case MO_ROUE: roueTick(P); break; case MO_PAIRES: pairesTick(P); break; case MO_LOTO: lotoTick(P); break; case MO_QUIZ: quizTick(P); break; case MO_TICTAC: ticTick(P); break; case MO_PLATEAU: plateauTick(P); break; default: break;
@@ -248,6 +245,7 @@ void tableTick(Partie *P) {
 }
 void tableJoue(Partie *P, int i, int v) {
 	if (P->etape != ET_TABLE || i < 0 || i >= P->n) return;
-	if (v == PASSER) { if (T->fin && !P->reseau && !P->enLigne && P->mode <= MO_DEFIS) T->fin = P->t ? P->t : 1; return; }
+	if (v == PASSER) { if (modePassable(P)) T->fin = P->t ? P->t : 1; return; }
+	if (T->secret) { if (i == T->aQui) { T->secret = false; T->pas++; } return; } if (MODEX[P->mode].joue) { MODEX[P->mode].joue(P, i, v); return; }
 	switch (P->mode) { case MO_LIBRE: libreJoue(P, i, v); break; case MO_ROUE: roueJoue(P, i, v); break; case MO_PAIRES: pairesJoue(P, i, v); break; case MO_LOTO: lotoJoue(P, i, v); break; case MO_QUIZ: quizJoue(P, i, v); break; case MO_TICTAC: ticJoue(P, i, v); break; case MO_PLATEAU: plateauJoue(P, i, v); break; default: break; }
 }

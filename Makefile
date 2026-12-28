@@ -11,13 +11,14 @@ CF := -std=gnu11 -O2 -Wall -mword-relocations -ffunction-sections -fdata-section
 SRC := $(wildcard source/*.c)
 OBJ := $(SRC:source/%.c=$(B)/%.o)
 ROM := romfs/scene.shbin romfs/texte.bcfnt romfs/titre.bcfnt
+MOTEUR := $(addprefix source/,moteur.c jeux2.c modes.c modes2.c plateau.c voyage.c ile.c kermesse.c soiree.c questions.c donnees.c)
 .PHONY: all donnees test
 all: $(B)/jeu.3dsx
 donnees: ; python3 outils/sons.py
 test:
-	gcc -std=gnu11 -O2 -Wall tests/test.c source/moteur.c source/jeux2.c source/modes.c source/plateau.c source/questions.c -lm -o /tmp/rzparty-test && /tmp/rzparty-test
-	gcc -std=gnu11 -O2 -Wall -Wno-misleading-indentation tests/modes.c source/moteur.c source/jeux2.c source/modes.c source/plateau.c source/questions.c -lm -o /tmp/rzparty-modes && /tmp/rzparty-modes
-	gcc -std=gnu11 -O2 -Wall -Wno-misleading-indentation tests/partage.c source/partage.c source/moteur.c source/jeux2.c source/modes.c source/plateau.c source/questions.c -lm -o /tmp/rzparty-partage && /tmp/rzparty-partage 12 && /tmp/rzparty-partage 35
+	gcc -std=gnu11 -O2 -Wall -Wno-misleading-indentation -Wno-format-truncation tests/test.c $(MOTEUR) -lm -o /tmp/rzparty-test && /tmp/rzparty-test
+	gcc -std=gnu11 -O2 -Wall -Wno-misleading-indentation -Wno-format-truncation tests/modes.c $(MOTEUR) -lm -o /tmp/rzparty-modes && /tmp/rzparty-modes
+	gcc -std=gnu11 -O2 -Wall -Wno-misleading-indentation -Wno-format-truncation tests/partage.c source/partage.c $(MOTEUR) -lm -o /tmp/rzparty-partage && /tmp/rzparty-partage 12 && /tmp/rzparty-partage 35
 $(B): ; mkdir -p $@
 romfs/scene.shbin: source/scene.v.pica ; picasso -o $@ $<
 romfs/texte.bcfnt: gfx/fredoka.ttf ; mkbcfnt -s 17 -o $@ $<

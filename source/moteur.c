@@ -79,6 +79,7 @@ Avatar avatarHasard(uint32_t *g) {
 Talent talent(const Partie *P, int i) {
 	static const float D[3][2] = {{.7f, .75f}, {1, .88f}, {1.35f, .96f}};
 	static const float T[NB_PERSOS][3] = {{1, 1, .1f}, {1.25f, .85f, .2f}, {.75f, 1.12f, .05f}, {1, .9f, .6f}};
+	if (P->tricheur == i && P->mode == MO_INTRUS) return (Talent){1.05f, .97f, .02f};
 	const float *d = D[P->niveau], *t = T[P->j[i].perso];
 	return (Talent){d[0] * t[0], fminf(.99f, d[1] * t[1]), t[2]};
 }
@@ -566,7 +567,7 @@ void partieRangs(Partie *P) {
 		for (int k = 0; k < P->n; k++) if (k != i) r += (P->gagnant[k] && !P->gagnant[i]) || (P->gagnant[k] == P->gagnant[i] && !P->gagnant[i] && P->j[k].score > P->j[i].score);
 		P->rang[i] = r; }
 }
-void partiePodium(Partie *P) { int g = 0; for (int i = 0; i < P->n; i++) g += P->gagnant[i]; if (!g) memset(P->gagnant, 1, P->n); partieRangs(P); partieEtape(P, ET_PODIUM, 0); }
+void partiePodium(Partie *P) { int g = 0; for (int i = 0; i < P->n; i++) g += P->gagnant[i]; if (!g && !P->perdu) memset(P->gagnant, 1, P->n); partieRangs(P); soireeCompte(P); partieEtape(P, ET_PODIUM, 0); }
 static bool fin(Partie *P) {
 	int vivants = 0, mieux = 0; for (int i = 0; i < P->n; i++) if (enVie(P, i)) { vivants++; if (P->j[i].score > mieux) mieux = P->j[i].score; }
 	memset(P->gagnant, 0, sizeof P->gagnant);
@@ -655,7 +656,7 @@ int partieHumainsEnVie(const Partie *P) { int n = 0; for (int i = 0; i < P->n; i
 
 // ───────────── Salon ─────────────
 void partieReglages(Partie *P) {
-	memset(P, 0, sizeof *P); P->moi = -1; P->regle = REGLE_VIES; P->viesDepart = 3; P->cible = 10; P->diff = P->niveau = MOYEN; P->alea = 1; P->dernierMini = -1;
+	memset(P, 0, sizeof *P); P->moi = -1; P->regle = REGLE_VIES; P->viesDepart = 3; P->cible = 10; P->diff = P->niveau = MOYEN; P->alea = 1; P->dernierMini = P->tricheur = -1; plateauPerso(&P->rp);
 	for (int i = 0; i < NB_MG; i++) P->choisis[i] = true;
 }
 int partieAjoute(Partie *P, const char *nom, Avatar av, bool bot, int perso, int profil) {
@@ -676,5 +677,5 @@ void partieAjouteBot(Partie *P) {
 void partieLance(Partie *P, uint32_t graine) {
 	P->alea = graine; P->manche = 0; P->t = 0; P->dernierMini = -1;
 	for (int i = 0; i < P->n; i++) { P->j[i].vies = P->regle == REGLE_VIES ? P->viesDepart : 0; P->j[i].score = 0; P->j[i].elimine = false; }
-	P->niveau = P->diff; if (P->mode == MO_SURVIE) manche(P); else tableDebut(P);
+	P->niveau = P->diff; P->tricheur = -1; P->perdu = false; if (P->mode == MO_SURVIE) manche(P); else tableDebut(P);
 }

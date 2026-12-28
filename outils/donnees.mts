@@ -1,0 +1,25 @@
+// npx tsx outils/donnees.mts <dossier du dépôt rzparty> > source/donnees.c : recopie les données des modes (mots, faits, croquis, cartes, stands...).
+const S = `${process.argv[2]}/packages/shared/src/`;
+const lis = async (f: string) => await import(S + f + ".ts");
+const [party, family, bar, des, globe, kerm] = await Promise.all(["partyModes", "familyModes", "baratin", "dessin", "globe", "kermesse"].map(lis));
+const q = (s: string) => JSON.stringify(s.replace(/−/g, "-").replace(/’/g, "'"));
+const o: string[] = ["// Écrit par outils/donnees.mts d'après packages/shared/src de RzParty : ne pas modifier à la main.", '#include "moteur.h"'];
+const cats = Object.entries(party.WORD_CATEGORIES as Record<string, string[]>);
+o.push(`const CategorieMots CATEGORIES[NB_CATS] = {`, ...cats.map(([n, l]) => `\t{${q(n)}, {${l.map(q).join(", ")}}},`), "};");
+o.push(`const Dilemme DILEMMES[NB_DILEMMES] = {`, ...family.AMITIE_DILEMMAS.map(([t, a, b]: string[]) => `\t{${q(`${t!.replace("…", "")} ${a!.toLowerCase()} ou ${b!.toLowerCase()} ?`)}, ${q(a!)}, ${q(b!)}},`), "};");
+o.push(`const char *QUI_DE_NOUS[NB_QUI] = {${family.AMITIE_WHO.map(q).join(", ")}};`);
+o.push(`const Fait FAITS[NB_FAITS] = {`, ...bar.BARATIN_FACTS.map((f: any) => `\t{${q(f.text)}, ${q(f.truth)}, ${q((f.also ?? []).join("|"))}, {${f.fakes.map(q).join(", ")}}},`), "};");
+o.push(`const char *MOTS_DESSIN[NB_DESSINS] = {${des.DRAW_WORDS.map(q).join(", ")}};       // les premiers ont un croquis`);
+const cro: number[][] = Object.values(des.SKETCHES as Record<string, { c: number; w: number; p: number[] }[]>).map((l) => l.flatMap((s) => [255, s.c | (s.w << 4), ...s.p.map((n, i) => Math.min(i % 2 ? 150 : 200, Math.max(0, Math.round(n / 5))))]));
+o.push(...cro.map((c, i) => `static const uint8_t K${i}[] = {${c.join(",")}};`), `const Croquis CROQUIS[NB_CROQUIS] = {${cro.map((c, i) => `{${c.length / 2}, K${i}}`).join(", ")}};`);
+const KS = ["depart", "destination", "boutique", "aeroport", "port", "gare", "boulot", "surprise", "unvstous"];
+const G = globe.GLOBE_MAP as { kind: string; x: number; y: number; destination?: number; next: number[] }[]; const nv = Math.max(...G.map((s) => s.next.length));
+o.push(`const CaseG GLOBE[NB_GLOBE] = {${G.map((s) => `{${KS.indexOf(s.kind)}, ${s.destination ?? -1}, ${s.next.length}, {${s.next.join(", ")}}, ${s.x}, ${s.y}}`).join(", ")}};`);
+o.push(`const Destination DESTINATIONS[NB_DEST] = {${globe.DESTINATIONS.map((d: any) => `{${q(d.name)}, {${d.photos.map(q).join(", ")}}}`).join(", ")}};`);
+const KK = ["entree", "stand", "train", "surprise", "duel", "taxe", "labyrinthe", "fontaine", "clown"];
+o.push(`const CaseK STANDS[NB_STANDS] = {${kerm.KERMESSE_CELLS.map((c: any) => `{${KK.indexOf(c.kind)}, ${c.alley ?? -1}, ${c.price ?? 0}, ${q(c.name)}}`).join(", ")}};`);
+o.push(`const char *ALLEES[6] = {${kerm.KERMESSE_ALLEYS.map((a: any) => q(a.name)).join(", ")}}; const uint32_t COUL_ALLEE[6] = {${kerm.KERMESSE_ALLEYS.map((a: any) => a.hex.replace("#", "0x")).join(", ")}};`);
+const EF = ["cash", "each", "goto", "step", "perdu", "plan", "deco", "perStand"];
+o.push(`const CarteK CARTES_K[NB_CARTES] = {`, ...kerm.KERMESSE_CARDS.map((c: any) => `\t{${EF.indexOf(c.effect.type)}, ${c.effect.amount ?? c.effect.cell ?? c.effect.steps ?? 0}, ${q(c.text)}},`), "};");
+console.log(o.join("\n"));
+console.error(`#define NB_CATS ${cats.length}\n#define NB_DILEMMES ${family.AMITIE_DILEMMAS.length}\n#define NB_QUI ${family.AMITIE_WHO.length}\n#define NB_FAITS ${bar.BARATIN_FACTS.length}\n#define NB_DESSINS ${des.DRAW_WORDS.length}\n#define NB_CROQUIS ${cro.length}\n#define NB_GLOBE ${G.length}\n#define NB_DEST ${globe.DESTINATIONS.length}\n#define NB_STANDS ${kerm.KERMESSE_CELLS.length}\n#define NB_CARTES ${kerm.KERMESSE_CARDS.length}\nvoisins max ${nv}, croquis max ${Math.max(...cro.map((c) => c.length / 2))}, icones ${kerm.KERMESSE_CELLS.map((c: any) => c.icon).join(" ")} mots ${Math.max(...des.DRAW_WORDS.map((w: string) => Buffer.byteLength(w)))} faits ${Math.max(...bar.BARATIN_FACTS.flatMap((f: any) => [f.truth, ...f.fakes]).map((w: string) => Buffer.byteLength(w)))} phrases ${Math.max(...bar.BARATIN_FACTS.map((f: any) => Buffer.byteLength(f.text)))} longueurs fakes ${bar.BARATIN_FACTS.map((f: any) => f.fakes.length).join("")}`);
