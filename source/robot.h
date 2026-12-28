@@ -17,9 +17,28 @@ static void robot(u32 ms) {
 #ifdef MODE
 		P.mode = MODE; if (MODE == MO_LOTO) P.nHum = HUMAINS;
 #endif
+		
+#ifdef FAUX
+		P.reseau = HOTE; P.moi = 0;      // chacun sa console, sans radio : pour voir les écrans des modes à plusieurs 3DS
+#endif
+		
+#ifdef SOIR
+		P.so.n = 3; P.so.modes[0] = MO_LIBRE; P.so.modes[1] = MO_TICTAC; P.so.modes[2] = MO_ROUE; P.so.courte = true; soireeLance(&P, 12345); ecran = A_PARTIE; return;
+#endif
 		partieLance(&P, 12345); ecran = A_PARTIE; if (!HUMAINS) partieFinRapide(&P); }
 	Mini *m = &P.m; int h = partieHumain(&P); if (t - der < 60) return; der = t;
-	static u32 att; if (P.etape == ET_PODIUM || pause_) return;
+	static u32 att;
+#ifdef SOIR
+	if (P.etape == ET_PODIUM && ecran == A_PARTIE) { static u32 c; if ((c += 60) > 5000) { c = 0; etapeSoiree(); } return; }
+#endif
+	if (P.etape == ET_PODIUM || pause_) return;
+	
+#ifdef FAUX
+	G.enPartie = true; { static int hf; hf = (hf + 1) % HUMAINS; h = hf; }
+#endif
+#ifdef LAISSE
+	if (P.etape == ET_TABLE && P.tb.phase == LAISSE && P.tb.aQui == h) return;      // cette étape se joue à la main
+#endif
 	if (P.etape == ET_TABLE) { static uint32_t gt = 3; int v = hasard(&gt) < .03f ? tableIdee(&P, h, &gt) : -99; if (v == -98) { char w[TEXTE]; tableMot(&P, h, &gt, w, sizeof w); tableEcrit(&P, h, w); return; } if (P.mode == MO_DESSIN && P.tb.phase == DE_DESSINE && h == P.tb.vedette) { static int px = 100, py = 75, nt; int k = P.x.de.e.n; if (k > 1200) return; if (nt++ % 40 == 0) { px = entier(&gt, 30, 170); py = entier(&gt, 20, 130); tableEncre(&P, h, k, 255 | (entier(&gt, 0, 10) | entier(&gt, 0, 2) << 4) << 8 | px << 16 | py << 24); } else { px = borne(px + entier(&gt, -12, 12), 2, 198); py = borne(py + entier(&gt, -9, 9), 2, 148); tableEncre(&P, h, k, (int)(px | py << 8 | 0xFEFE0000u)); } return; }
 		if (v != -99 && v > -90 && !(v == PASSER && P.t < P.tb.debut + 2500)) tableJoue(&P, h, v); return; }
 #ifdef MODE

@@ -29,8 +29,11 @@
 
 ## Ajouter un mode
 
-1. `moteur.h` : son nom à la fin de `Mode`, ses champs dans `Table`.
-2. `modes.c` : sa fiche dans `MODES`, puis début, résultat d'un mini-jeu, suite, tick, action, branchés dans les cinq fonctions du bas.
-3. `ecrans3.c` : `COUL_MODE`, `tableBas`, `tableHaut`, `modeScore`.
-4. `ligne3.h` : identifiants, réglage, `tableLit`, `ligneTable`.
-5. `tests/table.h` : ce qu'un humain peut y faire. Augmenter `PROTO`. Puis `make test` et `tests/modes_enligne.sh`.
+1. `moteur.h` : son nom à la fin de `Mode` ; `etats.h` : son état, dans l'union `Etats` (`P.x`).
+2. `modes.c` : sa fiche dans `MODES`. Les règles vont dans un fichier à elles ou dans `modes2.c` (`outilsmodes.h` a les pièces communes), et sa ligne `{debut, tick, joue, resultat, suite}` dans `MODEX`.
+3. Réponse secrète : `demandeA` et `T->secret` font passer la console. Texte : `tableEcrit`. Dessin : `tableEncre`, traits de 50 points au plus.
+4. `ecrans4.c` ou `ecrans5.c` : écran du bas, du haut, sons (`sonsTable2`) ; `ecrans3.c` : `COUL_MODE`, `ORDRE`, `modeScore` ; `scenes4.h` pour un décor 3D (`SC_RIEN` si l'écran du haut est tout en 2D).
+5. `ligne4.h` : identifiants, réglage, lecture de l'état, action.
+6. `tests/table.h` : ce qu'un humain peut y faire. Augmenter `PROTO`. Puis `make test` et `tests/modes_enligne.sh`.
+
+Voir un mode à plusieurs consoles avec un seul émulateur : `-DFAUX`. Une Soirée : `-DSOIR`. Jouer une étape à la main : `-DLAISSE=<phase>`, avec `outils/essais/glisse.sh`.

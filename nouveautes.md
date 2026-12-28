@@ -2,6 +2,18 @@
 
 La partie de chaque version sert de texte à sa release.
 
+## 0.5.0
+
+Tous les modes de RzParty sont là : 23 sur 23, avec la Soirée et les équipes.
+
+- **Trois grands parcours** : Grande Kermesse (achète des stands et fais payer les visiteurs), Île aux défis (72 cases jusqu'au sommet) et Tour du monde (photos, avions et cartes à jouer).
+- **Au stylet** : Gribouillis se dessine sur l'écran du bas, avec couleurs, gomme et retour en arrière. Baratin et Bombe à mots ont leur clavier français.
+- **Entre amis** : Trios, Bateau d'équilibre, Test d'amitié et L'intrus.
+- **À plusieurs 3DS** : Cris en folie et Cache-cache font sonner les consoles. Il faut au moins deux consoles, laissées ouvertes.
+- **Soirée RzParty** : de 3 à 6 modes à la suite, avec un classement général.
+- **Plateau** : 2, 3 ou 4 équipes, 80 et 100 cases, ou un plateau réglé case par case.
+- Personnages, records et réglages des versions précédentes sont repris. En sans-fil, toutes les consoles doivent avoir la 0.5.
+
 ## 0.4.0
 
 RzParty 3DS rattrape le site : tous ses mini-jeux, et onze modes au lieu d'un.

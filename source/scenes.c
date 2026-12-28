@@ -113,7 +113,7 @@ void scInit(void) {
 	fDebut(); fBord(true); static const float H[3] = {1.5f, 1, .6f}; static const uint32_t CP[3] = {SOLEIL, 0xDCE3EC, 0xD88A4E}; for (int i = 0; i < 3; i++) { fCouleur(CP[i]); ICI(i == 0 ? 0 : i == 1 ? -1.45f : 1.45f, H[i] / 2, 0) fBoiteRonde(1.42f, H[i], 1.3f, .08f); } mPodium = fFin();
 	fDebut(); fBord(true); fCouleur(0xFFFFFF); ICI(0, -.1f, 0) fCylindre(.62f, .68f, .2f, 24, true); fBord(false); fCouleur(SOLEIL); ICI(0, .005f, 0) fDisque(.52f, 24); mSocle = fFin();
 }
-void scFin(void) { Maille *l[] = {&mCiel, &mIle, &mNuage, &mScene, &mBord, &mPilier, &mFeu, &mTotem, &mJardin, &mTaupe, &mCouloir, &mTable, &mGobelet, &mBalle, &mTremplin, &mPodium, &mSocle, &mLab, &mForme[0], &mForme[1], &mForme[2], &mForme[3], &mTableau, &mMaison, &mSaloon, &mBandit, &mHabitant, &mJungle, &mLiane, &mStudio, &mModele, &mBouche, &mRessort, &mCadeau, &mRuban, &mSpirale, &mPorteD, &mStatue, &mFoire, &mStandK, &mFanion, &mRoueG}; for (unsigned i = 0; i < sizeof l / sizeof *l; i++) fLibere(l[i]); }
+void scFin(void) { Maille *l[] = {&mCiel, &mIle, &mNuage, &mScene, &mBord, &mPilier, &mFeu, &mTotem, &mJardin, &mTaupe, &mCouloir, &mTable, &mGobelet, &mBalle, &mTremplin, &mPodium, &mSocle, &mLab, &mForme[0], &mForme[1], &mForme[2], &mForme[3], &mTableau, &mMaison, &mSaloon, &mBandit, &mHabitant, &mJungle, &mLiane, &mStudio, &mModele, &mBouche, &mRessort, &mCadeau, &mRuban}; for (unsigned i = 0; i < sizeof l / sizeof *l; i++) fLibere(l[i]); }
 
 // ───────────── Avatars ─────────────
 static void prepare(Pion *p, const Avatar *a, bool bot) {

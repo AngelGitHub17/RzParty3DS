@@ -55,7 +55,7 @@ static void reglages(int o) {
 	if (petitBouton(6, 106, MODES[P.mode].nom, COUL_MODE[P.mode], o)) { ecran = A_MODES; return; }
 	if (petitBouton(115, 66, b, BLANC, sv || P.mode == MO_PLATEAU || modeOption(&P) ? o : B_MORT)) { if (P.mode == MO_PLATEAU) { ecran = A_PLATEAU; return; } if (sv) { int e = vies ? (P.viesDepart - 3) / 2 : 3 + (P.cible - 5) / 5; e = (e + 1) % 6; if (e < 3) { P.regle = REGLE_VIES; P.viesDepart = 3 + e * 2; } else { P.regle = REGLE_SCORE; P.cible = (e - 2) * 5; } } else { uint8_t *q = &P.opt[P.mode]; *q = (*q + 1) % 5; if (!modeOption(&P)) *q = 0; } change(); }
 	static const char *D[3] = {"Facile", "Moyen", "Difficile"}; if (petitBouton(184, 66, D[P.diff], BLANC, o)) { P.diff = (P.diff + 1) % 3; change(); }
-	int c = 0; for (int i = 0; i < NB_MG; i++) c += P.choisis[i]; snprintf(b, 40, "%d / %d", c, NB_MG); if (petitBouton(253, 61, b, BLANC, P.mode == MO_QUIZ || P.mode == MO_TICTAC || (P.mode >= MO_MOTS && P.mode != MO_INTRUS && P.mode < MO_VOYAGE) ? B_MORT : o)) { ecran = A_MINIS; page = 0; }
+	int c = 0; for (int i = 0; i < NB_MG; i++) c += P.choisis[i]; snprintf(b, 40, "%d / %d", c, NB_MG); if (petitBouton(253, 61, b, BLANC, P.mode == MO_QUIZ || P.mode == MO_TICTAC || P.mode == MO_MOTS || (P.mode >= MO_BARATIN && P.mode < MO_VOYAGE) ? B_MORT : o)) { ecran = A_MINIS; page = 0; }
 }
 static void modeDit(char *b, int n) { char u[40] = ""; if (P.mode == MO_SURVIE) snprintf(b, n, P.regle == REGLE_VIES ? "Survie, %d vies" : "Survie, premier à %d points", P.regle == REGLE_VIES ? P.viesDepart : P.cible); else { if (modeOption(&P)) snprintf(u, 40, MODES[P.mode].unite, modeOption(&P)); snprintf(b, n, "%s%s%s", MODES[P.mode].nom, *u ? ", " : "", u); } }
 static void compteParties(void);

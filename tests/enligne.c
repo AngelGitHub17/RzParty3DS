@@ -1,6 +1,7 @@
 // Joue une vraie partie en ligne, sans écran, contre un serveur RzParty (http) : tests/enligne.sh
 // enligne <adresse> cree <mini-jeu ou -1> <nom>  |  enligne <adresse> <CODE> <-> <nom>
 #include <string.h>
+#include <stdio.h>
 #include "../source/ligne.h"
 #include "../source/liaison.h"
 #include <assert.h>
