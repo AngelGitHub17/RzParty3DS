@@ -5,13 +5,13 @@
 #include "sansfil.h"
 #include "icones.h"
 
-typedef enum { A_TITRE, A_SALON, A_AJOUT, A_FICHE, A_EDIT, A_MINIS, A_RECORDS, A_PARTIE, A_LIGNE, A_SANSFIL } Ecran;
+typedef enum { A_TITRE, A_SALON, A_AJOUT, A_FICHE, A_EDIT, A_MINIS, A_RECORDS, A_PARTIE, A_LIGNE, A_SANSFIL, A_MODES } Ecran;
 #define MAXPROFILS 8
 typedef struct { char nom[NOM_MAX * 4]; Avatar av; uint16_t parties, victoires; } Profil;
 typedef struct { char nom[NOM_MAX * 4]; int32_t v; } Record;
 typedef struct {
-	uint32_t marque; int32_t nProfils; Profil p[MAXPROFILS]; Record r[NB_MG];
-	uint8_t musique, bruits, regle, vies, cible, diff, choisis[NB_MG];
+	uint32_t marque; int32_t nProfils; Profil p[MAXPROFILS]; Record r[96];                  // de la place d'avance : ajouter un jeu ou un mode ne change pas le fichier
+	uint8_t musique, bruits, regle, vies, cible, diff, choisis[96], mode, opt[48]; int32_t defis; char defisNoms[NOM_MAX * 4]; uint8_t reserve[256];
 } Sauvegarde;
 
 extern Sauvegarde S;
@@ -54,6 +54,7 @@ void arrondi(float x, float y, float l, float h, float r, uint32_t c);
 void ovale(float x, float y, float z, float l, float h, u32 k); void disque2(float x, float y, float z, float r, u32 k);
 void carte(float x, float y, float l, float h, uint32_t c);                              // panneau avec une tranche en dessous
 void tete(float x, float y, float r, const Avatar *a, bool gris);
+void portrait(float x, float y, float r, const Avatar *a);                                // tout le personnage : forme, chapeau, yeux...
 void coeur(float x, float y, float s, uint32_t c);
 void icone(int id, float cx, float cy, float t);                                            // t : largeur voulue
 void iconeOmbre(int id, float cx, float cy, float t, float angle, bool miroir, uint32_t c);
@@ -90,3 +91,8 @@ bool bas2(int h);                       // écran du bas d'un jeu de jeux2.c ; f
 void haut2(int h); void pastille2(int i, char *b, int n); void bandeau(const char *s, uint32_t c);
 extern float couteau;                   // Coupe juste : position du couteau (0 à 1)
 void panneau(float x, float y, float l, float h, uint32_t c);                             // cadre plein sur l'écran du haut
+
+// ── Modes (ecrans3.c) ──
+extern const uint32_t COUL_MODE[NB_MODES];
+void tableBas(int h); void tableHaut(int h); void modesBas(void); void modesHaut(void); void modeChange(void); void modeQuitte(void);
+void modeScore(int i, char *b, int n);

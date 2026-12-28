@@ -44,7 +44,7 @@ static void enleve(Partage *g, int i) { partieRetire(g->P, i); for (int k = i; k
 static void envoieEtat(Partage *g) {
 	static Etat e; static uint8_t z[8 * PAQUET]; Partie *p = &e.p; Mini *m = &p->m;
 	memset(&e, 0, sizeof e); memcpy(e.s.fait, g->fait, sizeof g->fait); memcpy(e.s.noeuds, g->noeuds, sizeof g->noeuds); e.s.enPartie = g->enPartie; *p = *g->P;
-	p->alea = 0; memset(p->tb.botA, 0, sizeof p->tb.botA); memset(p->tb.botV, 0, sizeof p->tb.botV); memset(m->botA, 0, sizeof m->botA); memset(m->botV, 0, sizeof m->botV); for (int i = 0; i < MAXTAUPES; i++) memset(m->taupes[i].tape, 0, sizeof m->taupes[i].tape);
+	p->alea = 0; memset(p->pl.trace, 0, sizeof p->pl.trace); if (p->etape == ET_JEU || p->mode != MO_PLATEAU) memset(&p->pl, 0, sizeof p->pl); memset(p->tb.botA, 0, sizeof p->tb.botA); memset(p->tb.botV, 0, sizeof p->tb.botV); memset(m->botA, 0, sizeof m->botA); memset(m->botV, 0, sizeof m->botV); for (int i = 0; i < MAXTAUPES; i++) memset(m->taupes[i].tape, 0, sizeof m->taupes[i].tape);
 	int n = serre((uint8_t *)&e, sizeof e, z, sizeof z); if (n < 0) return;
 	uint8_t b[PAQUET]; int util = PAQUET - sizeof(Tete), nPar = (n + util - 1) / util; g->seq++;
 	for (int k = 0; k < nPar; k++) { int l = n - k * util; if (l > util) l = util; Tete t = {T_ETAT, PROTO, g->seq, k, nPar, l}; memcpy(b, &t, sizeof t); memcpy(b + sizeof t, z + k * util, l); g->envoie(TOUS, b, sizeof t + l); }

@@ -5,16 +5,25 @@
 #ifndef JOUEURS
 #define JOUEURS 4
 #endif
+#include "../tests/table.h"
 static void robot(u32 ms) {
 	static u32 g = 7, t, der; static bool lance; t += ms; demo = true;
 #ifdef MENUS
-	static const Ecran L[] = {A_TITRE, A_SALON, A_AJOUT, A_EDIT, A_MINIS, A_RECORDS, A_FICHE}; static int k; if (!lance) { lance = true; avEdit = (Avatar){7, 2, 0, 0, 1, 1, 1, 1}; S.nProfils = 2; strcpy(S.p[0].nom, "Didi"); S.p[0].av = avEdit; strcpy(S.p[1].nom, "Karia"); S.p[1].av = (Avatar){9, 5, 3, 5, 0, 8, 5, 0}; S.r[0].v = 231; strcpy(S.r[0].nom, "Didi"); partieAjoute(&P, "Didi", avEdit, false, 0, 0); for (int i = 0; i < 4; i++) partieAjouteBot(&P); fiche = 1; }
+	static const Ecran L[] = {A_TITRE, A_SALON, A_AJOUT, A_EDIT, A_MINIS, A_RECORDS, A_MODES}; static int k; if (!lance) { lance = true; avEdit = (Avatar){7, 2, 0, 0, 1, 1, 1, 1}; S.nProfils = 2; strcpy(S.p[0].nom, "Didi"); S.p[0].av = avEdit; strcpy(S.p[1].nom, "Karia"); S.p[1].av = (Avatar){9, 5, 3, 5, 0, 8, 5, 0}; S.r[0].v = 231; strcpy(S.r[0].nom, "Didi"); partieAjoute(&P, "Didi", avEdit, false, 0, 0); for (int i = 0; i < 4; i++) partieAjouteBot(&P); fiche = 1; P.mode = 5; S.defis = 1450; strcpy(S.defisNoms, "Karia"); }
 	int n = t / 3000 % 7; if (n != k) { k = n; ecran = L[n]; if (ecran == A_EDIT) { avEdit = avatarHasard(&g); } } return;
 #endif
 	if (!lance) { lance = true; static const char *N[4] = {"Didi", "Karia", "Angel", "Elior"}; for (int i = 0; i < JOUEURS; i++) if (i < HUMAINS) partieAjoute(&P, N[i], (Avatar){(i * 5 + 7) % 13, (i * 3 + 2) % 13, i % 4, i, i, i + 1, i % 6, i % 4}, false, 0, -1); else partieAjouteBot(&P);
-		if (ROBOT >= 0) { memset(P.choisis, 0, sizeof P.choisis); P.choisis[ROBOT] = true; } partieLance(&P, 12345); ecran = A_PARTIE; if (!HUMAINS) partieFinRapide(&P); }
+		if (ROBOT >= 0) { memset(P.choisis, 0, sizeof P.choisis); P.choisis[ROBOT] = true; } 
+#ifdef MODE
+		P.mode = MODE; if (MODE == MO_LOTO) P.nHum = HUMAINS;
+#endif
+		partieLance(&P, 12345); ecran = A_PARTIE; if (!HUMAINS) partieFinRapide(&P); }
 	Mini *m = &P.m; int h = partieHumain(&P); if (t - der < 60) return; der = t;
 	static u32 att; if (P.etape == ET_PODIUM || pause_) return;
+	if (P.etape == ET_TABLE) { static uint32_t gt = 3; int v = hasard(&gt) < .03f ? tableIdee(&P, h, &gt) : -99; if (v != -99 && !(v == PASSER && P.t < P.tb.debut + 2500)) tableJoue(&P, h, v); return; }
+#ifdef MODE
+	if (P.etape == ET_JEU && m->t > 1200) { for (int i = 0; i < P.n; i++) m->pts[i] = 1 + hasard(&g) * 5; m->fini = true; return; }        // pour filmer les modes : les mini-jeux ne durent qu'un instant
+#endif
 	if (P.etape != ET_JEU) { att += 60; if (att > (ROBOT >= 0 ? 700 : 2600) && P.etape != ET_DECOMPTE) { att = 0; partieSuite(&P); } return; } att = 0;
 	if (!P.nHum) { return; } if (m->id == MG_ESCALIER && m->phase == ESC_CACHE) { static u32 c; if ((c += 60) > 1500) { c = 0; partieSuite(&P); } return; } if (h < 0) return;
 	float x = hasard(&g);

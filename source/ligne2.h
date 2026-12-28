@@ -3,8 +3,6 @@
 static const char *MCOUL[6] = {"rouge", "bleu", "jaune", "vert", "orange", "violet"}, *MFORM[6] = {"rond", "carre", "triangle", "etoile", "coeur", "losange"}, *MVAR[4] = {"couleurs", "formes", "disparu", "chiffres"};
 static const char *DROLES[8] = {"chapeau", "dodo", "cornes", "retourne", "fleur", "surpris", "moustache", "clin"}, *TRESORS[3] = {"perle", "doree", "crabe"}, *TIRS[5] = {"", "but", "arret", "dessus", "rate"};
 static const char *FRUITS[10] = {"🍎", "🍌", "🍇", "🍓", "🍒", "🍍", "🥝", "🍑", "🍋", "🥥"};
-static bool nul(const Js *n) { return !n || n->type == JS_NUL; }
-static void qui2(const Js *l, int8_t *d, int v) { CHAQUE(f, l) { int i = qui(jsTxt(f)); if (i >= 0) d[i] = v; } }
 static void memoLis(const Js *l, int var, uint8_t *d, int *n, int *trou) {
 	int k = 0; CHAQUE(f, l) { if (k >= 20) break; const char *s = jsTxt(f), *p; int v = 0;
 		if (nul(f)) { if (trou) *trou = k; } else if (var == MEM_COULEURS) v = parmi(f, MCOUL, 6, 0); else if (var == MEM_FORMES) v = parmi(f, MFORM, 6, 0); else if (var == MEM_CHIFFRES) v = atoi(s) - 1;

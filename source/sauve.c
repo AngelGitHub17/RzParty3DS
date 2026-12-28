@@ -33,7 +33,7 @@ void sauveLit(void) {
 	for (int i = 0; i < NB_MG; i++) S.r[i].nom[sizeof S.r[i].nom - 1] = 0;
 	if (S.vies != 3 && S.vies != 5 && S.vies != 7) S.vies = 3;
 	if (S.cible != 5 && S.cible != 10 && S.cible != 15) S.cible = 10;
-	S.diff %= 3; S.regle &= 1; jetonsLit();
+	S.diff %= 3; S.regle &= 1; S.mode %= NB_MODES; for (int i = 0; i < 48; i++) S.opt[i] %= 3; S.defisNoms[sizeof S.defisNoms - 1] = 0; jetonsLit();
 }
 void sauveEcrit(void) { ecris(FIC, &S, sizeof S); }
 static bool petit(int m) { return m == MG_DEGAINE || m == MG_CHRONO || m == MG_LABYRINTHE || m == MG_ESCARGOTS || m == MG_HAIES || m == MG_PAIRES || m == MG_PIRATAGE || m == MG_ZAPPEUR; }      // le plus petit gagne

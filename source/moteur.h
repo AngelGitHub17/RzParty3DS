@@ -20,7 +20,7 @@ typedef enum { FACILE, MOYEN, DIFFICILE } Difficulte;
 typedef enum { EQUILIBRE, AGRESSIF, PRECIS, GLITCH, NB_PERSOS } Perso;
 typedef enum { REGLE_VIES, REGLE_SCORE } Regle;
 typedef enum { ET_REGLES, ET_PASSE, ET_DECOMPTE, ET_JEU, ET_RESULTATS, ET_PODIUM, ET_TABLE } Etape;        // ET_TABLE : tout ce qui se passe entre les mini-jeux (modes.c)
-typedef enum { MO_SURVIE, MO_LIBRE, MO_BATAILLE, MO_SOLO, MO_DEFIS, MO_ROUE, MO_PAIRES, MO_LOTO, MO_QUIZ, MO_TICTAC, NB_MODES } Mode;
+typedef enum { MO_SURVIE, MO_LIBRE, MO_BATAILLE, MO_SOLO, MO_DEFIS, MO_ROUE, MO_PAIRES, MO_LOTO, MO_QUIZ, MO_TICTAC, MO_PLATEAU, NB_MODES } Mode;
 
 typedef struct { const char *nom, *regles, *commandes; } FicheMini;
 extern const FicheMini FICHES[NB_MG];
@@ -122,7 +122,7 @@ typedef struct {
 	uint32_t botA[MAXJ]; int botV[MAXJ];
 	int valeur, val2, serie, reussis; int8_t verdict;   // corde, banque, cœurs... ; verdict : dernière manche, 1 réussie, -1 ratée
 	uint8_t equipe[MAXJ]; int8_t choix[MAXJ]; uint8_t bonus[MAXJ], joues[NB_MG];
-	int segment, lances, options[3], nOpt, chance, bataille, seul, adv; bool finale; char texte[96];       // roue
+	int segment, lances, options[3], nOpt, chance, bataille, seul, adv; bool finale; char texte[176];       // roue
 	Avatar pers[VISAGES]; int8_t trouve[VISAGES], ret[2]; uint8_t bouge[VISAGES], mem[VISAGES]; int nRet, coeurs;      // paires
 	uint8_t grille[MAXJ][16], sac[34]; uint16_t coche[MAXJ]; int nSac, tire; uint32_t sortis; uint8_t aChoisir;         // loto
 	uint8_t questions[30]; int question, vedette;       // quiz
@@ -131,11 +131,24 @@ typedef struct {
 typedef struct { const char *nom, *accroche, *etapes[3]; int choix[3]; const char *unite; } FicheMode; extern const FicheMode MODES[NB_MODES];
 typedef struct { uint8_t genre; int16_t v; const char *nom; uint32_t coul; } Case;
 enum { RG_GAIN, RG_PERTE, RG_MOITIE, RG_BANQUE, RG_MULTI, RG_BATAILLE, RG_SEUL, RG_DUEL, RG_CHANCE };
+// Plateau (plateau.c)
+#define CASES 180
+#define TRACE 170
+#define CHEMIN 24
+enum { CA_VIDE, CA_BONUS, CA_MALUS, CA_PIEGE, CA_BOUTIQUE, CA_OVNI, CA_DUEL, CA_EVENEMENT, CA_DEPART, CA_ARRIVEE };
+enum { PL_TOUR, PL_LANCE, PL_ROULE, PL_TOTAL, PL_BOUGE, PL_CHOIX, PL_BOUTIQUE, PL_DUEL, PL_EFFET };
+typedef struct { uint8_t type, suiv[2], nb, det; int16_t x, z; } CaseP;              // x, z : centièmes ; det : détour
+typedef struct {
+	CaseP c[CASES]; int nc, fin, nf; uint8_t fo[6][5]; uint32_t graine; uint16_t dist[CASES];      // fo : embranchement, première case du détour, retour, longueurs
+	uint8_t pos[MAXJ], ordre[MAXJ], bonus[MAXJ], obj[MAXJ][2], saute[MAXJ], trace[MAXJ][TRACE]; int nTrace[MAXJ];      // bonus : faces du dé bonus ; obj : numéros d'OBJETS
+	int rang, but, nDes, reste, total, pipe, utilise, vue, brouille, effet, grise, compte, nChemin; uint8_t face[3], genre[3], val[3], sort[3], chemin[CHEMIN]; bool defi;
+} Plateau;
+typedef struct { const char *nom; int prix; const char *aide; } Objet; extern const Objet OBJETS[5];
 #define PASSER -9                                       // le joueur ne veut pas attendre la suite
 
 typedef struct {
 	Joueur j[MAXJ]; int n;
-	Mode mode; uint8_t opt[NB_MODES]; Difficulte niveau; Table tb;      // opt : 0 à 2, la longueur choisie ; niveau : celui des bots en ce moment
+	Mode mode; uint8_t opt[NB_MODES]; Difficulte niveau; Table tb; Plateau pl;      // opt : 0 à 2, la longueur choisie ; niveau : celui des bots en ce moment
 	Regle regle; int viesDepart, cible; Difficulte diff; bool choisis[NB_MG];
 	int manche; Etape etape; uint32_t t, finEtape;
 	int dernierMini; Mini m;
@@ -186,6 +199,7 @@ void partieEtape(Partie *P, Etape e, uint32_t dans); void partiePodium(Partie *P
 void tableDebut(Partie *P); void tableTick(Partie *P); void tableJoue(Partie *P, int i, int v); void tableResultat(Partie *P); void tableSuite(Partie *P);
 int tableHumain(const Partie *P); const char *modeManque(const Partie *P); int modeOption(const Partie *P);
 const Case *roueCases(int phase, int *n); int rouePhase(const Partie *P); extern const char *CHANCES[3]; bool ligneFaite(uint16_t coche, int *manque);
+void plateauDebut(Partie *P); void plateauTick(Partie *P); void plateauJoue(Partie *P, int i, int v); void plateauResultat(Partie *P); void plateauSuite(Partie *P); void plateauCompte(Plateau *l);
 typedef struct { const char *texte, *rep[4]; } QuestionAmis; extern const QuestionAmis QUESTIONS[30];
 bool tacheOk(const Table *t, int v); int defisMulti(int serie);        // en dixièmes
 float lianeAngle(int t, int periode); float ressortHaut(const Mini *m, float t); float sourire(const Mini *m, int t);

@@ -2,6 +2,18 @@
 
 La partie de chaque version sert de texte à sa release.
 
+## 0.4.0
+
+RzParty 3DS rattrape le site : tous ses mini-jeux, et onze modes au lieu d'un.
+
+- **39 mini-jeux** : les 23 qui manquaient sont là, avec leurs décors. Course de haies, Alunissage, Feu d'artifice, Tirs au but, Patate explosive, Partage du trésor, Cornet glacé, Aiguillages et les autres.
+- **Plateau** : la grande course de RzParty, en 3D. Dés, raccourcis, boutique, objets, OVNI, duels et défi final. 30, 45 ou 60 cases.
+- **Neuf autres modes** : Jeu libre, Bataille, Parcours solo, Défis, Grande Roue, Paires cachées, Bingo des copains, Quiz entre amis et Tic-tac-boum.
+- Tout fonctionne sur une seule console, à plusieurs 3DS en sans-fil, et en ligne avec rzparty.fr.
+- En ligne, si le chef choisit un mode qui n'est pas encore sur 3DS, tu joues quand même ses mini-jeux.
+- Le meilleur score du mode Défis est gardé avec les records.
+- Personnages, records et réglages des versions précédentes sont repris. En sans-fil, toutes les consoles doivent avoir la 0.4.
+
 ## 0.3.0
 
 On joue à plusieurs 3DS, sans Internet, avec deux fois plus de mini-jeux.

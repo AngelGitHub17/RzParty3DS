@@ -15,11 +15,12 @@ const FicheMode MODES[NB_MODES] = {
 	{"Bataille", "Soleil contre Lune, au tir à la corde.", {"Deux équipes sont formées.", "Après chaque mini-jeu, l'équipe la mieux classée tire la corde d'un cran.", "La première qui amène le foulard de son côté gagne."}, {3, 5, 7}, "%d crans"},
 	{"Parcours solo", "Un parcours à franchir contre les bots.", {"Chaque étape est un mini-jeu contre les bots.", "Il faut finir assez bien classé, sinon une vie s'envole.", "Franchis toutes les étapes avec tes 3 vies !"}, {6, 10, 0}, "%d étapes"},
 	{"Défis", "Tous ensemble contre les bots, pour le record.", {"À chaque mini-jeu, votre meilleur joueur doit battre le meilleur bot.", "Réussi : des points et un multiplicateur. Raté : un cœur en moins.", "Allez le plus loin possible !"}, {3, 5, 0}, "%d cœurs"},
-	{"Roue des médailles", "Tourne la roue, vise la banque.", {"Chacun part avec 500 médailles et tourne la roue à son tour.", "Elle donne, prend, ou lance une bataille dont la banque est l'enjeu.", "Après la Bataille finale, le plus riche gagne."}, {5, 10, 15}, "%d tours"},
+	{"Grande Roue", "Tourne la roue, vise la banque.", {"Chacun part avec 500 médailles et tourne la roue à son tour.", "Elle donne, prend, ou lance une bataille dont la banque est l'enjeu.", "Après la Bataille finale, le plus riche gagne."}, {5, 10, 15}, "%d tours"},
 	{"Paires cachées", "Un jeu de mémoire où les cartes bougent.", {"Retourne deux personnages à ton tour.", "Même couleur : une paire, et tu rejoues. Sinon, tu perds un cœur.", "Le plus de paires à la fin gagne."}, {6, 10, 14}, "%d tours"},
 	{"Bingo des copains", "Un bingo de personnages, à toucher vite.", {"Choisis ta grille de 16 personnages.", "Quand un personnage sort, touche-le avant la boule suivante.", "La première ligne de 4 gagne."}, {0}, ""},
 	{"Quiz entre amis", "Qui connaît le mieux ses amis ?", {"Un joueur répond en secret à une question sur lui.", "Les autres devinent sa réponse.", "Un point par bonne réponse, le plus de points gagne."}, {5, 8, 12}, "%d questions"},
-	{"Tic-tac-boum", "Désamorce, passe la bombe, respire.", {"Réussis la consigne affichée pour passer la bombe.", "Une erreur raccourcit la mèche.", "Le moins de BOUM à la fin gagne."}, {3, 5, 8}, "%d bombes"}};
+	{"Tic-tac-boum", "Désamorce, passe la bombe, respire.", {"Réussis la consigne affichée pour passer la bombe.", "Une erreur raccourcit la mèche.", "Le moins de BOUM à la fin gagne."}, {3, 5, 8}, "%d bombes"},
+	{"Plateau", "La grande course, avec pièces, objets et raccourcis.", {"Un mini-jeu décide de l'ordre, puis chacun lance le dé à son tour.", "Les cases donnent ou prennent des pièces ; la boutique vend des objets.", "Le premier arrivé au bout du plateau gagne le défi final... et la partie !"}, {30, 45, 60}, "%d cases"}};
 int modeOption(const Partie *P) { return MODES[P->mode].choix[P->opt[P->mode] % 3]; }
 static int humains(const Partie *P) { int n = 0; TOUS(i) n += !P->j[i].bot; return n; }
 static bool partage(const Partie *P) { return !P->reseau && !P->enLigne && humains(P) > 1; }           // plusieurs joueurs sur une seule console
@@ -230,23 +231,23 @@ void tableDebut(Partie *P) {
 	switch (P->mode) {
 		case MO_LIBRE: libreChoix(P); break; case MO_BATAILLE: { uint8_t l[MAXJ]; TOUS(i) l[i] = i; melange(ALEA, l, P->n); TOUS(i) T->equipe[l[i]] = i & 1; batailleSuite(P); break; }
 		case MO_SOLO: TOUS(i) if (!P->j[i].bot) P->j[i].vies = 3; memset(T->choix, 0, sizeof T->choix); soloSuite(P); break; case MO_DEFIS: T->valeur = modeOption(P); TOUS(i) if (!P->j[i].bot) P->j[i].vies = T->valeur; defisSuite(P); break;
-		case MO_ROUE: TOUS(i) P->j[i].score = 500; T->valeur = 500; roueTour(P); break; case MO_PAIRES: pairesDebut(P); break; case MO_LOTO: lotoDebut(P); break; case MO_QUIZ: for (int i = 0; i < 30; i++) T->questions[i] = i; melange(ALEA, T->questions, 30); quizTour(P); break; default: ticBombe(P);
+		case MO_ROUE: TOUS(i) P->j[i].score = 500; T->valeur = 500; roueTour(P); break; case MO_PAIRES: pairesDebut(P); break; case MO_LOTO: lotoDebut(P); break; case MO_QUIZ: for (int i = 0; i < 30; i++) T->questions[i] = i; melange(ALEA, T->questions, 30); quizTour(P); break; case MO_PLATEAU: plateauDebut(P); break; default: ticBombe(P);
 	}
 }
-void tableResultat(Partie *P) { switch (P->mode) { case MO_LIBRE: libreResultat(P); break; case MO_BATAILLE: batailleResultat(P); break; case MO_SOLO: soloResultat(P); break; case MO_DEFIS: defisResultat(P); break; case MO_ROUE: roueResultat(P); break; case MO_PAIRES: TOUS(i) if (P->place[i] == 0) { P->gain[i] = 1; T->bonus[i]++; } break; case MO_LOTO: lotoResultat(P); break; default: break; } }
+void tableResultat(Partie *P) { switch (P->mode) { case MO_LIBRE: libreResultat(P); break; case MO_BATAILLE: batailleResultat(P); break; case MO_SOLO: soloResultat(P); break; case MO_DEFIS: defisResultat(P); break; case MO_ROUE: roueResultat(P); break; case MO_PAIRES: TOUS(i) if (P->place[i] == 0) { P->gain[i] = 1; T->bonus[i]++; } break; case MO_LOTO: lotoResultat(P); break; case MO_PLATEAU: plateauResultat(P); break; default: break; } }
 void tableSuite(Partie *P) {
 	TOUS(i) P->participe[i] = true; memset(T->botA, 0, sizeof T->botA);
-	switch (P->mode) { case MO_LIBRE: libreChoix(P); break; case MO_BATAILLE: T->tour++; batailleSuite(P); break; case MO_SOLO: soloSuite(P); break; case MO_DEFIS: defisSuite(P); break; case MO_ROUE: if (T->finale) gagnants(P, false); else roueSuivant(P); break; case MO_PAIRES: pairesBouge(P); T->vedette = 0; pairesTour(P); break; case MO_LOTO: lotoSuite(P); break; default: break; }
+	switch (P->mode) { case MO_LIBRE: libreChoix(P); break; case MO_BATAILLE: T->tour++; batailleSuite(P); break; case MO_SOLO: soloSuite(P); break; case MO_DEFIS: defisSuite(P); break; case MO_ROUE: if (T->finale) gagnants(P, false); else roueSuivant(P); break; case MO_PAIRES: pairesBouge(P); T->vedette = 0; pairesTour(P); break; case MO_LOTO: lotoSuite(P); break; case MO_PLATEAU: plateauSuite(P); break; default: break; }
 }
 void tableTick(Partie *P) {
 	bool f = T->fin && P->t >= T->fin;
 	switch (P->mode) {
 		case MO_LIBRE: if (f) libreJoue(P, T->aQui, -1); break; case MO_BATAILLE: case MO_DEFIS: if (f) partieMini(P, tousMasque(P), -1); break; case MO_SOLO: if (f) { uint32_t q = 0; TOUS(i) q |= (uint32_t)(P->j[i].bot || enCourse(P, i)) << i; memset(T->choix, 0, sizeof T->choix); partieMini(P, q, -1); } break;
-		case MO_ROUE: roueTick(P); break; case MO_PAIRES: pairesTick(P); break; case MO_LOTO: lotoTick(P); break; case MO_QUIZ: quizTick(P); break; case MO_TICTAC: ticTick(P); break; default: break;
+		case MO_ROUE: roueTick(P); break; case MO_PAIRES: pairesTick(P); break; case MO_LOTO: lotoTick(P); break; case MO_QUIZ: quizTick(P); break; case MO_TICTAC: ticTick(P); break; case MO_PLATEAU: plateauTick(P); break; default: break;
 	}
 }
 void tableJoue(Partie *P, int i, int v) {
 	if (P->etape != ET_TABLE || i < 0 || i >= P->n) return;
 	if (v == PASSER) { if (T->fin && !P->reseau && !P->enLigne && P->mode <= MO_DEFIS) T->fin = P->t ? P->t : 1; return; }
-	switch (P->mode) { case MO_LIBRE: libreJoue(P, i, v); break; case MO_ROUE: roueJoue(P, i, v); break; case MO_PAIRES: pairesJoue(P, i, v); break; case MO_LOTO: lotoJoue(P, i, v); break; case MO_QUIZ: quizJoue(P, i, v); break; case MO_TICTAC: ticJoue(P, i, v); break; default: break; }
+	switch (P->mode) { case MO_LIBRE: libreJoue(P, i, v); break; case MO_ROUE: roueJoue(P, i, v); break; case MO_PAIRES: pairesJoue(P, i, v); break; case MO_LOTO: lotoJoue(P, i, v); break; case MO_QUIZ: quizJoue(P, i, v); break; case MO_TICTAC: ticJoue(P, i, v); break; case MO_PLATEAU: plateauJoue(P, i, v); break; default: break; }
 }

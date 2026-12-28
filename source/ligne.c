@@ -46,11 +46,14 @@ static void copie(char *d, int t, const char *s) {                // coupe sans 
 }
 static void eclat(int i, int v) { P->m.flash[i] = v; P->m.flashA[i] = P->m.t ? P->m.t : 1; }
 
+static bool nul(const Js *n) { return !n || n->type == JS_NUL; }
+static void qui2(const Js *l, int8_t *d, int v) { CHAQUE(f, l) { int i = qui(jsTxt(f)); if (i >= 0) d[i] = v; } }
+#include "ligne3.h"
 static void salon(const Js *s) {
 	heure(jsCle(s, "serverNow")); copie(LG.code, sizeof LG.code, jsTxt(jsCle(s, "code")));
 	const Js *r = jsCle(s, "settings"), *sv = jsCle(r, "survival"), *g = jsCle(s, "game"); int n = 0; if (g && g->type != JS_OBJET) g = NULL;
 	P->regle = !strcmp(jsTxt(jsCle(sv, "rule")), "score") ? REGLE_SCORE : REGLE_VIES; P->viesDepart = jsNum(jsCle(sv, "lives"), 3); P->cible = jsNum(jsCle(sv, "targetScore"), 10); P->diff = parmi(jsCle(r, "botDifficulty"), DIFFS, 3, 1);
-	copie(LG.mode, sizeof LG.mode, jsTxt(jsCle(r, "mode"))); LG.compatible = !strcmp(LG.mode, "survie");
+	copie(LG.mode, sizeof LG.mode, jsTxt(jsCle(r, "mode"))); modeLit(r); LG.connu = LG.compatible;
 	{ int c = 0; for (int i = 0; i < NB_MG; i++) P->choisis[i] = false; CHAQUE(f, jsCle(r, "miniGames")) { int k = parmi(f, IDS, NB_MG, -1); c++; if (k < 0) LG.compatible = false; else P->choisis[k] = true; } if (!c) LG.compatible = false; }
 	char av[MAXJ][24]; int nAv = P->n; memcpy(av, ids, sizeof av); Joueur vieux[MAXJ]; memcpy(vieux, P->j, sizeof vieux);
 	P->moi = -1; LG.chef = false; LG.nomChef[0] = 0;
@@ -65,6 +68,7 @@ static void salon(const Js *s) {
 		DEC(joue); DEC(score); DEC(flashA); DEC(flash); DEC(dGenre); DEC(dMs); DEC(index); DEC(bloque); DEC(tapee); DEC(appui); DEC(total); DEC(essai); DEC(hauteur); DEC(choix); DEC(coince); DEC(px); DEC(py); DEC(arrive); DEC(pas); DEC(tours); DEC(mien); DEC(nMien); DEC(verdict); DEC(rec); DEC(tms); DEC(cou); DEC(essais); DEC(gardien); }
 	P->n = n;
 	if (!g) { if (LG.etat != LG_SALON) LG.etat = LG_SALON; manche = -1; P->manche = 0; LG.autre = false; return; }
+	if (!LG.connu) P->mode = MO_LIBRE;        // un mode absent de la 3DS : on compte juste des points
 	LG.etat = LG_PARTIE; const char *st = jsTxt(jsCle(g, "stage")); const Js *mg = jsCle(g, "miniGame"); int id = parmi(jsCle(mg, "id"), IDS, NB_MG, -1), rd = jsNum(jsCle(g, "round"), 0);
 	copie(LG.nomMini, sizeof LG.nomMini, jsTxt(jsCle(mg, "name"))); copie(LG.regles, sizeof LG.regles, jsTxt(jsCle(mg, "rules")));
 	for (int i = 0; i < MAXJ; i++) { P->participe[i] = LG.pretA[i] = false; P->gain[i] = 0; P->sorti[i] = false; P->place[i] = -1; P->gagnant[i] = false; }
@@ -74,7 +78,7 @@ static void salon(const Js *s) {
 	if (rd != manche) { manche = P->manche = rd; uint32_t t = P->m.t; memset(&P->m, 0, sizeof P->m); Mini *m = &P->m; m->t = t; m->id = id < 0 ? 0 : id; m->tour = 1; m->gobelets = 3; m->msEch = 500; m->cible = 3000; m->aQui = m->porteur = m->versQui = m->victime = m->mouv = -1; enAttente = 0; signal = 0; m->phase = 0; m->finPhase = t + 3000; m->fin = t + 35000;
 		for (int i = 0; i < MAXJ; i++) { m->joue[i] = P->participe[i]; m->appui[i] = m->choix[i] = -1; } if (m->id == MG_ESCALIER) for (int i = 0; i < MAXJ; i++) m->choix[i] = 0; }
 	bool podium = !strcmp(st, "podium"), phase = true; const Js *fin = jsCle(g, "stageEndsAt"); P->finEtape = fin && fin->type == JS_NOMBRE ? T(fin) : 0; P->nHum = P->moi >= 0 && P->participe[P->moi]; P->humains[0] = P->moi; P->passe = 0;
-	if (!strcmp(st, "intro")) P->etape = ET_REGLES; else if (!strcmp(st, "countdown")) P->etape = ET_DECOMPTE; else if (!strcmp(st, "play")) P->etape = ET_JEU; else if (!strcmp(st, "results")) P->etape = ET_RESULTATS; else if (podium) P->etape = ET_PODIUM; else phase = false;
+	if (!strcmp(st, "intro")) P->etape = ET_REGLES; else if (!strcmp(st, "countdown")) P->etape = ET_DECOMPTE; else if (!strcmp(st, "play")) P->etape = ET_JEU; else if (!strcmp(st, "results")) P->etape = ET_RESULTATS; else if (podium) P->etape = ET_PODIUM; else if (LG.connu && !strcmp(st, MODE_CLE[P->mode])) { tableLit(jsCle(g, MODE_CLE[P->mode]), P->finEtape); if (P->etape == ET_TABLE) LG.autre = false; return; } else phase = false;
 	LG.autre = !podium && (!phase || (id < 0 && strcmp(st, "results")));
 	if (LG.autre && phase && P->etape == ET_REGLES && P->moi >= 0 && P->participe[P->moi] && !LG.pretA[P->moi]) envoie("game:ready", NULL, K_SILENCE);   // un jeu absent de la 3DS ne doit pas faire attendre les autres
 	const Js *lr = jsCle(g, "lastResult"); int pl = 0;
@@ -177,6 +181,7 @@ static void recu(char *s) {
 	if (!strcmp(ev, "room:state")) { if (placeOk || LG.etat == LG_CONNEXION || LG.etat == LG_REPRISE) salon(b); }
 	else if (!strcmp(ev, "mg:state")) { if (jsNum(jsCle(b, "round"), -1) == P->manche && !LG.autre) mini(jsCle(b, "state")); }
 	else if (!strcmp(ev, "mg:private")) { if (jsNum(jsCle(b, "round"), -1) == P->manche && !LG.autre) prive(jsCle(b, "data")); }
+	else if (!strcmp(ev, "board:private")) { int k = 0; mesObjets[0] = mesObjets[1] = 0; CHAQUE(f, jsCle(b, "items")) if (k < 2) { int o = parmi(f, OBJET_ID, 5, 0); if (o) mesObjets[k++] = o; } if (P->moi >= 0) memcpy(P->pl.obj[P->moi], mesObjets, 2); }
 	else if (!strcmp(ev, "room:notice")) { char t[140]; copie(t, sizeof t, jsTxt(jsCle(b, "message"))); infoDit(t); }
 	else if (!strcmp(ev, "room:closed")) { char t[140]; copie(t, sizeof t, jsTxt(jsCle(b, "reason"))); finLigne(*t ? t : "Le salon est fermé."); }
 	else if (!strcmp(ev, "room:kicked")) finLigne("Le chef t'a retiré du salon.");
@@ -212,15 +217,16 @@ void lignePret(void) { envoie("game:ready", NULL, K_SILENCE); if (P->moi >= 0) L
 void ligneBot(int p) { char b[60]; snprintf(b, sizeof b, "{\"personality\":\"%s\"}", PERSOS[p % NB_PERSOS]); envoie("chef:addBot", b, K_RIEN); }
 void ligneRetire(int i) { if (i < 0 || i >= P->n) return; char b[60]; snprintf(b, sizeof b, "{\"playerId\":\"%s\"}", ids[i]); envoie(P->j[i].bot ? "chef:removeBot" : "chef:kick", b, K_RIEN); }
 static void composeReglages(char *b, int t) {
-	char l[700] = ""; int c = 0; for (int i = 0; i < NB_MG; i++) c += P->choisis[i];
+	char l[700] = "", md[80]; int c = 0; modeEcrit(md, sizeof md); for (int i = 0; i < NB_MG; i++) c += P->choisis[i];
 	for (int i = 0; i < NB_MG; i++) if (!c || P->choisis[i]) { if (*l) strcat(l, ","); strcat(l, "\""); strcat(l, IDS[i]); strcat(l, "\""); }
-	snprintf(b, t, "{\"mode\":\"survie\",\"botDifficulty\":\"%s\",\"survival\":{\"rule\":\"%s\",\"lives\":%d,\"targetScore\":%d},\"miniGames\":[%s]}", DIFFS[P->diff], P->regle == REGLE_VIES ? "vies" : "score", P->viesDepart, P->cible, l);
+	snprintf(b, t, "{\"mode\":\"%s\",%s\"botDifficulty\":\"%s\",\"survival\":{\"rule\":\"%s\",\"lives\":%d,\"targetScore\":%d},\"miniGames\":[%s]}", MODE_ID[P->mode], md, DIFFS[P->diff], P->regle == REGLE_VIES ? "vies" : "score", P->viesDepart, P->cible, l);
 }
 void ligneReglages(void) { char b[1000]; composeReglages(b, sizeof b); envoie("chef:updateSettings", b, K_RIEN); }
 void ligneLance(void) { envoie("chef:start", NULL, K_RIEN); }
 void ligneRejoue(void) { envoie("chef:replay", NULL, K_RIEN); }
 void ligneSalon(void) { envoie("chef:backToLobby", NULL, K_RIEN); }
 void ligneJoue(int v) {
+	if (LG.etat == LG_PARTIE && P->etape == ET_TABLE && !LG.autre) { ligneTable(v); return; }
 	Mini *m = &P->m; int h = P->moi; char b[160]; if (LG.etat != LG_PARTIE || P->etape != ET_JEU || LG.autre || h < 0 || !m->joue[h]) return; int t = m->t - m->depart;
 	switch (m->id) {
 		case MG_DEGAINE: if (m->phase == DEG_FIN || m->dGenre[h][m->tour - 1] || m->botPret[h]) return; if (m->phase == DEG_GO) snprintf(b, sizeof b, "{\"kind\":\"tap\",\"signal\":%d,\"reactionMs\":%u}", signal, (unsigned)(t0 - goLocal)); else snprintf(b, sizeof b, "{\"kind\":\"tap\",\"signal\":%d}", signal); entree(b); break;

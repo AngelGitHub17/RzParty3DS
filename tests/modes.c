@@ -18,12 +18,14 @@ int main(void) {
 			if (P.reseau && k == 5000 && hum > 1) partieDevientBot(&P, 1);
 			partieAvance(&P, 16); if (++k > 3000000) { printf("bloqué : mode %d essai %d, étape %d, table %d aQui %d, mini %d phase %d, n %d hum %d reseau %d nHum %d\n", mo, e, P.etape, P.tb.phase, P.tb.aQui, P.m.id, P.m.phase, n, hum, P.reseau, P.nHum); return 1; } Table *t = &P.tb;
 			if (mo == MO_ROUE && P.etape == ET_TABLE && t->phase == RO_LANCE && pas != t->pas) { pas = t->pas; medailles = t->valeur; for (int i = 0; i < n; i++) { assert(P.j[i].score >= 0); medailles += P.j[i].score; } assert(medailles >= 1000); }
+			if (mo == MO_PLATEAU) for (int i = 0; i < n; i++) assert(P.pl.pos[i] < P.pl.nc && P.j[i].score >= 0 && P.pl.trace[i][P.pl.nTrace[i] - 1] == P.pl.pos[i]);
 			if (mo == MO_BATAILLE) assert(t->valeur <= modeOption(&P) && t->valeur >= -modeOption(&P));
 			if (P.etape != prec) { if (P.etape == ET_RESULTATS) minis[mo]++; prec = P.etape; }
 		}
 		int gag = 0; for (int i = 0; i < n; i++) { gag += P.gagnant[i]; assert(P.gagnant[i] == (P.rang[i] == 0)); } assert(gag);
 		if (mo == MO_SOLO) for (int i = 0; i < hum; i++) assert(P.j[i].score <= modeOption(&P) && (P.j[i].vies == 0 || P.j[i].score == modeOption(&P) || P.reseau));
 		if (mo == MO_PAIRES) { int s = 0; for (int i = 0; i < n; i++) s += P.j[i].score; assert(s <= 12); } if (mo == MO_LOTO) { bool l = false; for (int i = 0; i < n; i++) l |= ligneFaite(P.tb.coche[i], NULL); assert(l || !P.tb.nSac); }
+		if (mo == MO_PLATEAU) { assert(P.pl.nf >= 2 && P.pl.nc < CASES && gag == 1); for (int i = 0; i < P.pl.nc; i++) assert(P.pl.dist[i] < 200 && (i == P.pl.fin || P.pl.c[i].nb)); }
 		if (mo == MO_TICTAC) { int s = 0; for (int i = 0; i < n; i++) s += P.j[i].score; assert(s == modeOption(&P)); }
 		duree[mo] += P.t; nb[mo]++;
 	}

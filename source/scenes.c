@@ -9,7 +9,7 @@ const uint32_t COUL_MINI[NB_MG] = {0xF0483E, 0x2F7BEF, 0x5DB52E, 0x18A9BD, 0x925
 	0x3E9B6E, 0x5A6BA8, 0x7A3FB8, 0xC9862E, 0x2BA7DE, 0xE8742C, 0xD94A3D, 0x6FA52B, 0xF07FA8, 0xD8552F, 0x7D5BE0, 0x4FA82E,
 	0xC98A1A, 0xE0527A, 0x3D8FD0, 0x2B9E52, 0x3AA6C9, 0x2E4C7E, 0xE09A1F, 0xB07A2A, 0x2F7BEF, 0xF08A3E, 0xC0392B};
 enum { SC_ILE, SC_EDIT, SC_PLATEAU, SC_JARDIN, SC_ESCALIER, SC_GOBELETS, SC_TREMPLIN, SC_PODIUM, SC_LAB, SC_FORMES, SC_MAISON, SC_SALOON, SC_LIANE, SC_PHOTO, SC_RESSORT, SC_CADEAUX,
-	SC_ESPACE, SC_FUSEE, SC_PAIN, SC_HAIES, SC_ESCARGOTS, SC_BOITES, SC_PAS, SC_BUT, SC_COFFRES, SC_FOULE, NB_SC };
+	SC_ESPACE, SC_FUSEE, SC_PAIN, SC_HAIES, SC_ESCARGOTS, SC_BOITES, SC_PAS, SC_BUT, SC_COFFRES, SC_FOULE, SC_COURSE, NB_SC };
 static Maille mCiel, mIle, mNuage, mScene, mBord, mPilier, mFeu, mJardin, mTaupe, mCouloir, mTable, mGobelet, mBalle, mTremplin, mPodium, mSocle, mTotem, mLab, mForme[4], mTableau, mMaison, mSaloon, mBandit, mHabitant, mJungle, mLiane, mStudio, mModele, mBouche, mRessort, mCadeau, mRuban;
 static uint8_t labVu[LAB * LAB]; static bool labPret;
 static int scene = -1; static Camera cam, camV; static float tSc;
@@ -128,21 +128,24 @@ static float rangee(int k, int n) { float e = fminf(1.25f, 7.6f / n); return (k 
 static bool direct(void);
 static uint32_t coulJ(int i); static void dessinePion(const Pion *p, int i, bool ombre);
 #include "scenes2.h"
+#include "scenes3.h"
 static int bonneScene(void) {
 	if (ecran == A_EDIT || (ecran == A_FICHE && fiche >= 0)) return SC_EDIT;
 	if (ecran != A_PARTIE || (P.enLigne && LG.autre)) return SC_ILE;
 	if (P.etape == ET_PODIUM) return SC_PODIUM;
-	if (P.etape == ET_RESULTATS) return SC_PLATEAU;
+	if (P.etape == ET_TABLE && P.mode == MO_PLATEAU && P.pl.nc) return SC_COURSE;
+	if (P.etape == ET_RESULTATS || P.etape == ET_TABLE) return SC_PLATEAU;
 	switch (P.m.id) { case MG_TAUPES: return SC_JARDIN; case MG_ESCALIER: return SC_ESCALIER; case MG_GOBELETS: return SC_GOBELETS; case MG_TREMPLIN: return SC_TREMPLIN; case MG_LABYRINTHE: return P.etape == ET_JEU || labPret ? SC_LAB : SC_PLATEAU; case MG_COUPDOEIL: return SC_FORMES; case MG_VAETVIENT: return SC_MAISON; case MG_BANDITS: return SC_SALOON; case MG_LIANE: return SC_LIANE; case MG_PHOTO: return SC_PHOTO; case MG_RESSORT: return SC_RESSORT; case MG_CADEAUX: return SC_CADEAUX; default: return scene2(P.m.id); }
 }
 static float hautPilier(int i) {
 	const Mini *m = &P.m; if (P.etape == ET_RESULTATS) { if (!P.participe[i]) return .06f; int der = 0; for (int k = 0; k < P.n; k++) if (P.place[k] > der) der = P.place[k]; return .25f + 1.45f * (der ? 1 - (float)P.place[i] / der : 1); }
+	if (P.etape == ET_TABLE && P.mode == MO_SOLO) return P.j[i].bot ? .12f : .28f + 1.3f * P.j[i].score / modeOption(&P);
 	if (P.etape != ET_JEU) return .28f;
 	if (m->id == MG_CALCUL || m->id == MG_COULEURS) { int mx = m->id == MG_CALCUL ? 12 : 24; for (int k = 0; k < P.n; k++) if (m->score[k] > mx) mx = m->score[k]; return .28f + 1.7f * m->score[i] / mx; }
 	return .28f;
 }
 static float liA[MAXJ], liZ[MAXJ], tourX[MAXJ], monte; static int tourA = -1;      // liane ou ressort de chacun ; tours de cadeaux
-static bool direct(void) { return scene == SC_TREMPLIN || scene == SC_LIANE || scene == SC_RESSORT || scene == SC_HAIES; }         // positions calculées à chaque image, sans lissage
+static bool direct(void) { return scene == SC_TREMPLIN || scene == SC_LIANE || scene == SC_RESSORT || scene == SC_HAIES || (scene == SC_COURSE && P.tb.phase == PL_BOUGE); }         // positions calculées à chaque image, sans lissage
 void scMaj(float dt) {
 	int n = bonneScene(); if (n != scene) { scene = n; tSc = 0; } const Mini *m = &P.m; int h = partieHumain(&P);
 	bool seul = !P.n && (ecran == A_LIGNE || ecran == A_SANSFIL) && S.nProfils; nPi = P.n ? P.n : seul ? 1 : ecran == A_TITRE ? 4 : 0;
@@ -151,8 +154,8 @@ void scMaj(float dt) {
 	switch (scene) {
 		case SC_ILE: for (int i = 0; i < nPi; i++) { float a = nPi > 1 ? -1.05f + 2.1f * i / (nPi - 1) : 0; va(i, sinf(a) * 3.1f, 0, .2f + cosf(a) * 1.5f, a * .35f); } c = (Camera){sinf(temps * .23f) * 1.4f, 2.4f, 8.6f, 0, 1.55f, 0, 35}; break;
 		case SC_EDIT: { const Avatar *a = ecran == A_EDIT ? &avEdit : &P.j[fiche].av; prepare(&pe, a, ecran != A_EDIT && P.j[fiche].bot); pe.tt = 1; pe.ry = sinf(temps * .9f) * .75f; c = (Camera){0, 1.15f, 3.3f, 0, .66f, 0, 36}; break; }
-		case SC_PLATEAU: { int k = 0, nb = 0; for (int i = 0; i < P.n; i++) nb += P.participe[i]; for (int i = 0; i < P.n; i++) if (P.participe[i]) { va(i, rangee(k++, nb), hautPilier(i), 0, 0); if (P.etape == ET_RESULTATS) { bool bas = P.gain[i] < 0; pi[i].penche += ((bas ? .22f : 0) - pi[i].penche) * fminf(1, dt * 9); } }
-			float d = fmaxf(6.4f, (fminf(1.25f, 7.6f / nb) * (nb - 1) + 1.9f) / 1.10f); if (m->id == MG_DEGAINE && P.etape != ET_RESULTATS) c = (Camera){0, 2.1f, fmaxf(d, 7) + .3f, 0, 1.62f, 0, 38}; else c = (Camera){0, 2.3f, d, 0, P.etape == ET_RESULTATS ? 1.5f : 1.38f, 0, 38}; break; }
+		case SC_PLATEAU: { int k = 0, nb = 0; for (int i = 0; i < P.n; i++) nb += P.participe[i]; for (int i = 0; i < P.n; i++) if (P.participe[i]) { { float X = rangee(k++, nb), ry = 0; if (P.etape == ET_TABLE && P.mode == MO_BATAILLE) { int q = 0; for (int z = 0; z < i; z++) q += P.tb.equipe[z] == P.tb.equipe[i]; X = (P.tb.equipe[i] ? 1 : -1) * (1.1f + q * .95f) + P.tb.valeur * .25f; ry = P.tb.equipe[i] ? -.6f : .6f; } va(i, X, hautPilier(i), 0, ry); if (P.etape == ET_TABLE && (P.tb.aQui == i || (P.mode == MO_ROUE && P.tb.vedette == i))) { if (pi[i].saut <= 0 && fmodf(temps, 1.3f) < .06f) pi[i].saut = .7f; } } if (P.etape == ET_RESULTATS) { bool bas = P.gain[i] < 0; pi[i].penche += ((bas ? .22f : 0) - pi[i].penche) * fminf(1, dt * 9); } }
+			float d = fmaxf(6.4f, (fminf(1.25f, 7.6f / nb) * (nb - 1) + 1.9f) / 1.10f); if (m->id == MG_DEGAINE && P.etape != ET_RESULTATS && P.etape != ET_TABLE) c = (Camera){0, 2.1f, fmaxf(d, 7) + .3f, 0, 1.62f, 0, 38}; else c = (Camera){0, 2.3f, d, 0, P.etape == ET_RESULTATS ? 1.5f : 1.38f, 0, 38}; break; }
 		case SC_JARDIN: { int k = 0, nb = 0; for (int i = 0; i < P.n; i++) nb += P.participe[i]; for (int i = 0; i < P.n; i++) if (P.participe[i]) va(i, rangee(k++, nb), 0, -3.35f, 0); c = (Camera){0, 6.3f, 7.4f, 0, -.1f, -.7f, 40}; break; }
 		case SC_ESCALIER: { int k = 0, nb = 0; for (int i = 0; i < P.n; i++) nb += P.participe[i]; float haut = 0; for (int i = 0; i < P.n; i++) if (P.participe[i]) { int e = P.etape == ET_JEU ? m->hauteur[i] : 0; if (e > haut) haut = e; va(i, e * .72f, e * .38f, (k++ - (nb - 1) / 2.f) * fminf(1.15f, 6.2f / nb), -.25f); if (P.participe[i]) pi[i].tt = 1.3f; }
 			c = (Camera){-5.2f, 7.4f, 9.6f, 3.7f, 1.75f, .3f, 43}; break; }
@@ -178,6 +181,7 @@ void scMaj(float dt) {
 			c = li ? (Camera){1.7f, 4.3f, 15.5f, 1.7f, 2.7f, 0, 38} : (Camera){0, 2.9f, 9.4f, 0, 2.15f, 0, 40}; break; }
 		case SC_PHOTO: { int k = 0; for (int i = 0; i < P.n; i++) if (P.participe[i]) { int d = k++, c1 = d & 1 ? 1 : -1; va(i, c1 * (2.5f + (d / 2) * .8f), 0, .4f + (d / 2) * .5f, -c1 * 1.1f); pi[i].tt = .95f; } c = (Camera){0, 2.35f, 8.4f, 0, 1.95f, 0, 36}; break; }
 		case SC_CADEAUX: { int g = h; for (int i = 0; g < 0 && i < P.n; i++) if (P.participe[i]) g = i; int haut = P.etape == ET_JEU && g >= 0 ? m->tours[g].nb : 0; tourA = g; float y = fmaxf(0, (haut - 3) * .44f); monte += (y - monte) * fminf(1, dt * 4); int k = 0; for (int i = 0; i < P.n; i++) if (P.participe[i] && i != g) { int d = k++, c1 = d & 1 ? 1 : -1; tourX[i] = c1 * (3.05f + (d / 2) * 1.05f); } if (g >= 0) { va(g, -2.1f, monte > .02f ? monte : 0, 1.1f, .5f); } c = (Camera){0, 2.9f + monte, 9, 0, 1.75f + monte, 0, 38}; break; }
+		case SC_COURSE: courseMaj(&c, dt); break;
 		case SC_ESPACE: case SC_FUSEE: case SC_PAIN: case SC_HAIES: case SC_ESCARGOTS: case SC_BOITES: case SC_PAS: case SC_BUT: case SC_COFFRES: case SC_FOULE: maj2(&c, dt, h); break;
 		case SC_PODIUM: { static const float X[3] = {0, -1.45f, 1.45f}, Y[3] = {1.5f, 1, .6f}; int pris[3] = {0}, reste = 0, autres = 0; for (int i = 0; i < P.n; i++) autres += P.rang[i] > 2 || (P.rang[i] > 0 && 0);
 			for (int i = 0; i < P.n; i++) { int r = P.rang[i]; if (r <= 2) { int q = pris[r]++; float dx = q ? (q & 1 ? .5f : -.5f) : 0; va(i, X[r] + dx, Y[r], q * -.1f, 0); } else { va(i, (reste & 1 ? 1 : -1) * (2.8f + (reste / 2) * .75f), 0, .6f + (reste / 2) * .3f, 0); reste++; pi[i].penche += (.16f - pi[i].penche) * fminf(1, dt * 9); } }
@@ -198,7 +202,7 @@ static void dessinePion(const Pion *p, int i, bool ombre) {
 	if (!p->pret || p->taille < .02f) return;
 	float s = p->taille, b = sinf(p->saut * PI_F), resp = sinf(temps * 3.1f + i * 1.7f) * .018f, y = p->y + b * .42f, ec = 1 + resp + b * .06f - (p->saut > 0 && p->saut < .15f ? .08f : 0);
 	if (ombre) rOmbre(p->x, p->y, p->z, .36f * s, 1 - b * .5f);
-	C3D_Mtx m; Mtx_Identity(&m); Mtx_Translate(&m, p->x, y, p->z, true); Mtx_RotateY(&m, p->ry, true); if (p->penche) { if (direct()) { Mtx_Translate(&m, 0, .5f, 0, true); Mtx_RotateX(&m, -p->penche, true); Mtx_Translate(&m, 0, -.5f, 0, true); } else Mtx_RotateZ(&m, p->penche, true); }
+	C3D_Mtx m; Mtx_Identity(&m); Mtx_Translate(&m, p->x, y, p->z, true); Mtx_RotateY(&m, p->ry, true); if (p->penche) { if (direct() && scene != SC_COURSE) { Mtx_Translate(&m, 0, .5f, 0, true); Mtx_RotateX(&m, -p->penche, true); Mtx_Translate(&m, 0, -.5f, 0, true); } else Mtx_RotateZ(&m, p->penche, true); }
 	Mtx_Scale(&m, s * (2 - ec), s * ec, s * (2 - ec)); rMaille(&p->m, &m, 0xFFFFFF, 1, scene == SC_EDIT ? .014f : .026f);
 }
 static uint32_t coulJ(int i) { return teinte(P.j[i].av.corps); }
@@ -209,9 +213,9 @@ void scDessine(float iod) {
 	switch (scene) {
 		case SC_ILE: q = pose(0, sinf(temps * .8f) * .05f, 0, 0, 1); rMaille(&mIle, &q, 0xFFFFFF, 1, .03f); break;
 		case SC_EDIT: q = pose(0, 0, 0, temps * .3f, 1); rMaille(&mSocle, &q, 0xFFFFFF, 1, .014f); dessinePion(&pe, 0, true); return;
-		case SC_PLATEAU: { q = pose(0, 0, 0, 0, 1); rMaille(&mScene, &q, P.etape == ET_RESULTATS ? 0x4F7BE8 : COUL_MINI[m->id], 1, 0); rMaille(&mBord, &q, 0xFFFFFF, 1, .03f);
+		case SC_PLATEAU: { q = pose(0, 0, 0, 0, 1); rMaille(&mScene, &q, P.etape == ET_RESULTATS ? 0x4F7BE8 : P.etape == ET_TABLE ? COUL_MODE[P.mode] : COUL_MINI[m->id], 1, 0); rMaille(&mBord, &q, 0xFFFFFF, 1, .03f);
 			for (int i = 0; i < P.n; i++) if (pi[i].vu) { Pion *p = &pi[i]; Mtx_Identity(&q); Mtx_Translate(&q, p->x, p->y, p->z, true); float l = fminf(1, 7.6f / 1.25f / P.n * 1.0f + .12f); Mtx_Scale(&q, l, fmaxf(.05f, p->y), l); rMaille(&mPilier, &q, melange(coulJ(i), 0xFFFFFF, .25f), 1, .03f); }
-			if (m->id == MG_DEGAINE && P.etape != ET_RESULTATS && P.etape != ET_REGLES) { bool go = jeu && m->phase == DEG_GO; q = pose(0, .5f, -2, 0, 1); rMaille(&mTotem, &q, 0xFFFFFF, 1, .03f); q = pose(0, 2.95f, -1.68f, 0, go ? 1.15f + .1f * sinf(temps * 20) : 1); rMaille(&mFeu, &q, go ? 0x38E06F : jeu && m->phase == DEG_FIN ? 0x8A93A8 : 0xFF5A3C, 1, .03f); } break; }
+			if (m->id == MG_DEGAINE && P.etape != ET_RESULTATS && P.etape != ET_REGLES && P.etape != ET_TABLE) { bool go = jeu && m->phase == DEG_GO; q = pose(0, .5f, -2, 0, 1); rMaille(&mTotem, &q, 0xFFFFFF, 1, .03f); q = pose(0, 2.95f, -1.68f, 0, go ? 1.15f + .1f * sinf(temps * 20) : 1); rMaille(&mFeu, &q, go ? 0x38E06F : jeu && m->phase == DEG_FIN ? 0x8A93A8 : 0xFF5A3C, 1, .03f); } break; }
 		case SC_JARDIN: q = pose(0, 0, 0, 0, 1); rMaille(&mJardin, &q, 0xFFFFFF, 1, .03f);
 			if (jeu) for (int k = 0; k < MAXTAUPES; k++) { const Taupe *t = &m->taupes[k]; if (!t->on) continue; int h = partieHumain(&P); float mo = lisse((m->t - t->de) / 130.f); if (m->t > t->a) mo = 1 - lisse((m->t - t->a) / 130.f); bool ko = h >= 0 && m->tapee[h][t->id]; if (ko) mo *= .45f;
 				Mtx_Identity(&q); Mtx_Translate(&q, (t->trou % 3 - 1) * 2.05f, -.98f + mo * .95f, (t->trou / 3 - 1) * 1.62f, true); Mtx_RotateX(&q, -.18f, true); if (ko) Mtx_Scale(&q, 1.2f, .75f, 1.2f); if (mo > .02f) rMaille(&mTaupe, &q, t->doree ? 0xFFC930 : 0xA8694A, 1, .03f); } break;
@@ -223,6 +227,7 @@ void scDessine(float iod) {
 			for (int g = 0; g < n; g++) { float z = 0, x = jeu ? gobeletX(m, g, &z) : g; x = (x - (n - 1) / 2.f) * e; z *= .85f; bool b = jeu && g == m->balle; float l = b ? leve * 1.25f : 0; rOmbre(x, 0, z, .66f, 1); if (b && leve > .02f) { C3D_Mtx s = pose(x, .27f, z, 0, 1); rMaille(&mBalle, &s, 0xFFFFFF, 1, .025f); } q = pose(x, l, z - l * .25f, 0, 1); rMaille(&mGobelet, &q, 0xFFFFFF, 1, .028f); }
 			return; }
 		case SC_TREMPLIN: q = pose(0, 0, 0, 0, 1); rMaille(&mTremplin, &q, 0xFFFFFF, 1, .035f); break;
+		case SC_COURSE: courseDessine(); break;
 		case SC_ESPACE: case SC_FUSEE: case SC_PAIN: case SC_HAIES: case SC_ESCARGOTS: case SC_BOITES: case SC_PAS: case SC_BUT: case SC_COFFRES: case SC_FOULE: if (dessine2(jeu)) return; break;
 		case SC_LAB: q = pose(0, 0, 0, 0, 1); rMaille(&mLab, &q, 0xFFFFFF, 1, .03f); break;
 		case SC_FORMES: { q = pose(0, 0, 0, 0, 1); rMaille(&mTableau, &q, 0xFFFFFF, 1, 0); static const uint32_t C[6] = {0xF0483E, 0x4FA3F0, 0x2DB866, SOLEIL, 0xF45FAE, 0xFF8A1F};
@@ -250,8 +255,10 @@ void scDessine(float iod) {
 			if (tourA >= 0 && pi[tourA].vu && monte > .02f) { Mtx_Identity(&q); Mtx_Translate(&q, pi[tourA].x, pi[tourA].y, pi[tourA].z, true); Mtx_Scale(&q, .8f, fmaxf(.05f, pi[tourA].y), .8f); rMaille(&mPilier, &q, coulJ(tourA), 1, .03f); } break; }
 		case SC_PODIUM: q = pose(0, 0, 0, 0, 1); rMaille(&mScene, &q, 0xF0483E, 1, 0); rMaille(&mBord, &q, 0xFFFFFF, 1, .03f); rMaille(&mPodium, &q, 0xFFFFFF, 1, .025f); break;
 	}
-	for (int i = 0; i < nPi; i++) if (pi[i].vu) dessinePion(&pi[i], i, !direct());
-	if (scene == SC_PLATEAU && jeu && m->id == MG_BOMBE && m->porteur >= 0 && pi[m->porteur].vu) { static float bx, by; Pion *p = &pi[m->porteur]; bx += (p->x - bx) * .22f; by += (p->y + 1.75f - by) * .22f; float e = 1.15f + .16f * sinf(temps * (6 + m->chaleur * 9)); q = pose(bx, by + fabsf(p->x - bx) * .25f, .1f, sinf(temps * 2) * .5f, e); rMaille(&mPatate, &q, m->chaleur == 2 && fmodf(temps, .24f) < .12f ? 0xFF7A6A : 0xFFFFFF, 1, .03f); }
+	for (int i = 0; i < nPi; i++) if (pi[i].vu) dessinePion(&pi[i], i, !direct() || scene == SC_COURSE);
+	bool tic = P.etape == ET_TABLE && P.mode == MO_TICTAC; int port = tic ? P.tb.aQui : jeu && m->id == MG_BOMBE ? m->porteur : -1, chal = tic ? P.tb.chaleur : m->chaleur;
+	if (scene == SC_PLATEAU && port >= 0 && pi[port].vu) { static float bx, by; Pion *p = &pi[port]; bx += (p->x - bx) * .22f; by += (p->y + 1.75f - by) * .22f; float e = 1.15f + .16f * sinf(temps * (6 + chal * 9)); q = pose(bx, by + fabsf(p->x - bx) * .25f, .1f, sinf(temps * 2) * .5f, e); rMaille(&mPatate, &q, chal == 2 && fmodf(temps, .24f) < .12f ? 0xFF7A6A : 0xFFFFFF, 1, .03f); }
+	if (tic && P.tb.phase == TI_BOUM && P.tb.seul >= 0 && pi[P.tb.seul].vu) { float f = borne((P.t - P.tb.debut) / 700.f, 0, 1); if (f < 1) feu(pi[P.tb.seul].x, pi[P.tb.seul].y + 1.2f, .3f, .3f + f * 1.6f, 0xFF8A1F, 1 - f); }
 	if (scene == SC_PLATEAU && jeu && m->id == MG_BOMBE && m->victime >= 0 && pi[m->victime].vu) { float f = borne((m->t - m->depart) / 700.f, 0, 1); if (f < 1) feu(pi[m->victime].x, pi[m->victime].y + 1.2f, .3f, .3f + f * 1.6f, 0xFF8A1F, 1 - f); }
 }
 
@@ -276,6 +283,7 @@ static void confettis(void) { static const uint32_t C[6] = {0xF0483E, 0xFFC83D, 
 void scPar_dessus(void) {
 	const Mini *m = &P.m; char b[80];
 	if (ecran == A_TITRE) { float o = sinf(temps * 2) * 2; titre(200, 12 + o, 62, SOLEIL, 1, "RzParty"); titre(200, 73 + o, 21, BLANC, 1, "Le jeu de fête, sur 3DS");  return; }
+	if (ecran == A_MODES) { modesHaut(); return; }
 	if (ecran == A_SALON || ecran == A_AJOUT || (ecran == A_MINIS && !distant())) { titre(200, 8, 32, BLANC, 1, "Le salon"); if (!P.n) texte(200, 50, 17, ENCRE, 1, "Ajoute au moins deux joueurs pour commencer"); return; }
 	if (ecran == A_SANSFIL || (ecran == A_MINIS && P.reseau)) { titre(200, 8, 32, BLANC, 1, P.reseau ? "Le salon" : "Plusieurs 3DS"); if (P.reseau && P.n) { snprintf(b, sizeof b, P.reseau == HOTE ? "Tes amis choisissent « Plusieurs 3DS » pour te rejoindre" : "Tu es dans le salon !"); float l = largeur(14, b) + 22; arrondi(200 - l / 2, 50, l, 22, 11, ENCRE); texte(200, 53, 14, BLANC, 1, "%s", b); } return; }
 	if (ecran == A_RECORDS) { titre(200, 8, 32, BLANC, 1, "Les records"); return; }
@@ -289,6 +297,7 @@ void scPar_dessus(void) {
 	if (P.enLigne && LG.autre) { titre(200, 8, 28, SOLEIL, 1, "%s", LG.nomMini[0] ? LG.nomMini : "Partie en cours"); return; }
 	int h = partieHumain(&P);
 	switch (P.etape) {
+		case ET_TABLE: tableHaut(h); break;
 		case ET_REGLES: titre(200, 5, 36, SOLEIL, 1, "%s", FICHES[m->id].nom); break;
 		case ET_PASSE: titre(200, 40, 30, BLANC, 1, "%s%s !", autour(P.j[h].nom), P.j[h].nom); break;
 		case ET_DECOMPTE: { int s = (reste(P.finEtape, P.t) + 999) / 1000; float f = fmodf((reste(P.finEtape, P.t)) / 1000.f, 1); titre(200, 70 - f * 14, 72 + f * 28, SOLEIL, 1, "%d", s < 1 ? 1 : s); break; }
@@ -317,6 +326,6 @@ void scPar_dessus(void) {
 			if (m->id == MG_VISAGE && m->phase != J_AVANT) for (int k = 0; k < 12; k++) { float X = 200 + (k % 6 - 2.5f) * 53.5f, Y = k < 6 ? 110 : 185; arrondi(X - 13, Y, 26, 18, 6, m->phase == J_APRES && k == m->reponse ? SOLEIL : BLANC); texte(X, Y + 1, 14, ENCRE, 1, "%d", k + 1); }
 			pastilles(); break;
 		case ET_RESULTATS: titre(200, 8, 28, SOLEIL, 1, "%s", FICHES[m->id].nom); break;
-		case ET_PODIUM: { confettis(); int g = 0, qui = 0; for (int i = 0; i < P.n; i++) if (P.gagnant[i]) { g++; qui = i; } if (g == 1) titre(200, 8, 32, SOLEIL, 1, "%s gagne !", P.j[qui].nom); else titre(200, 8, 32, SOLEIL, 1, "Égalité !"); break; }
+		case ET_PODIUM: { confettis(); int g = 0, qui = 0; for (int i = 0; i < P.n; i++) if (P.gagnant[i]) { g++; qui = i; } if (P.mode == MO_DEFIS) titre(200, 8, 32, SOLEIL, 1, "%d points !", P.tb.val2); else if (P.mode == MO_SOLO && P.j[qui].score < modeOption(&P)) titre(200, 8, 28, 0xFF8A80, 1, "Arrêté à l'étape %d", P.j[qui].score + 1); else if (g == 1) titre(200, 8, 32, SOLEIL, 1, "%s gagne !", P.j[qui].nom); else titre(200, 8, 32, SOLEIL, 1, "Égalité !"); break; }
 	}
 }

@@ -11,7 +11,7 @@ typedef struct {
 	char erreur[140], info[140];        // info : message passager du serveur
 	uint32_t infoA;
 	char code[8], mode[20], nomMini[40], regles[400];
-	bool chef, compatible, autre;       // compatible : tout ce que le chef a choisi existe sur 3DS ; autre : on joue quelque chose qui n'y est pas encore
+	bool chef, compatible, autre, connu;       // compatible : tout ce que le chef a choisi existe sur 3DS ; autre : on joue quelque chose qui n'y est pas encore
 	char nomChef[NOM_MAX * 4];
 	bool pretA[MAXJ], absent[MAXJ];
 	EtatRelie relie; char jeton[JETON], pin[8];
