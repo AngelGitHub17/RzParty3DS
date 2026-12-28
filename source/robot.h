@@ -15,9 +15,16 @@ static void robot(u32 ms) {
 		if (ROBOT >= 0) { memset(P.choisis, 0, sizeof P.choisis); P.choisis[ROBOT] = true; } partieLance(&P, 12345); ecran = A_PARTIE; if (!HUMAINS) partieFinRapide(&P); }
 	Mini *m = &P.m; int h = partieHumain(&P); if (t - der < 60) return; der = t;
 	static u32 att; if (P.etape == ET_PODIUM || pause_) return;
-	if (P.etape != ET_JEU) { att += 60; if (att > 2600 && P.etape != ET_DECOMPTE) { att = 0; partieSuite(&P); } return; } att = 0;
+	if (P.etape != ET_JEU) { att += 60; if (att > (ROBOT >= 0 ? 700 : 2600) && P.etape != ET_DECOMPTE) { att = 0; partieSuite(&P); } return; } att = 0;
 	if (!P.nHum) { return; } if (m->id == MG_ESCALIER && m->phase == ESC_CACHE) { static u32 c; if ((c += 60) > 1500) { c = 0; partieSuite(&P); } return; } if (h < 0) return;
 	float x = hasard(&g);
+	if (m->id == MG_TRESOR && m->variante) { static u32 c; if ((c += 60) > 1500) { c = 0; partieSuite(&P); } return; }
+#define JOUE(v) partieJoue(&P, h, v)
+#define DE(a, b) entier(&g, a, b)
+	int t2 = m->t - m->depart; if (m->id > MG_CADEAUX) { int t = t2; switch (m->id) {
+#include "../tests/joueur2.h"
+	} return; }
+	if (h >= 0 && m->id == MG_BAGUETTE) couteau = PARTS[m->demande].v;
 	switch (m->id) { case MG_DEGAINE: if (m->phase == DEG_GO && x < .3f) partieJoue(&P, h, 0); break; case MG_CALCUL: if (x < .04f) partieJoue(&P, h, m->q.reponse + (x < .008f)); break; case MG_COULEURS: if (x < .06f) partieJoue(&P, h, x < .01f ? m->c.mot : m->c.encre); break;
 		case MG_TAUPES: for (int k = 0; k < MAXTAUPES; k++) if (m->taupes[k].on && m->t > m->taupes[k].de + 350 && x < .3f) partieJoue(&P, h, m->taupes[k].trou); break; case MG_CHRONO: if (m->phase == CH_COURSE && (int)(m->t - m->depart) > m->cible - 200) partieJoue(&P, h, 0); break;
 		case MG_ESCALIER: if (x < .05f) partieJoue(&P, h, 1 + (int)(x * 59)); break; case MG_GOBELETS: if (x < .06f) partieJoue(&P, h, m->reponse); break; case MG_TREMPLIN: if (m->phase == TR_COURSE && (int)(m->t - m->depart) > m->cible - 120) partieJoue(&P, h, 0); break;

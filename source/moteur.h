@@ -13,7 +13,9 @@ enum { NB_COULEURS = 13, LIBRE = 13,        // LIBRE + n : couleur sur mesure n 
 	 NB_FORMES = 4, NB_YEUX = 7, NB_BOUCHES = 7, NB_CHAPEAUX = 10, NB_EXTRAS = 6, NB_MOTIFS = 4 };
 
 typedef enum { MG_DEGAINE, MG_CALCUL, MG_TAUPES, MG_CHRONO, MG_ESCALIER, MG_COULEURS, MG_GOBELETS, MG_TREMPLIN,
-	MG_LABYRINTHE, MG_COUPDOEIL, MG_VAETVIENT, MG_BANDITS, MG_LIANE, MG_PHOTO, MG_RESSORT, MG_CADEAUX, NB_MG } MiniId;
+	MG_LABYRINTHE, MG_COUPDOEIL, MG_VAETVIENT, MG_BANDITS, MG_LIANE, MG_PHOTO, MG_RESSORT, MG_CADEAUX,
+	MG_AIGUILLAGES, MG_ALUNISSAGE, MG_ARTIFICE, MG_BAGUETTE, MG_BALLONS, MG_BOMBE, MG_CHAMBOULE, MG_ESCARGOTS, MG_GLACES, MG_HAIES, MG_MEMOIRE, MG_MOUTON,
+	MG_OMBRES, MG_PAIRES, MG_PAS, MG_PENALTY, MG_PERLES, MG_PIRATAGE, MG_PUZZLE, MG_TRESOR, MG_TRI, MG_VISAGE, MG_ZAPPEUR, NB_MG } MiniId;
 typedef enum { FACILE, MOYEN, DIFFICILE } Difficulte;
 typedef enum { EQUILIBRE, AGRESSIF, PRECIS, GLITCH, NB_PERSOS } Perso;
 typedef enum { REGLE_VIES, REGLE_SCORE } Regle;
@@ -53,7 +55,17 @@ typedef struct { int16_t b[CADEAUX + 1][2]; int8_t nb; bool fini, tombe; uint32_
 #define MARCHES 12
 #define MAXTAUPES 8
 #define TAUPES_ID 160
-typedef struct { bool on; int id, trou; bool doree; uint32_t de, a, tape[MAXJ]; } Taupe;
+typedef struct { bool on; int id, trou; bool doree; uint8_t genre; uint32_t de, a, tape[MAXJ]; } Taupe;
+// ── Jeux de jeux2.c ──
+enum { J_AVANT, J_JEU, J_APRES };                    // montrer ou se préparer, jouer, révéler
+#define MAXACT 64
+#define PAS_MS 20
+#define SUPPORT 24                                   // choses des Ombres chinoises
+typedef struct { float x, v, e; uint16_t pas, rate, act[MAXACT]; uint8_t nAct, lu; bool marche; uint32_t airFin, fini; } Course;     // Haies : x en m ; Alunissage : x = altitude, e = carburant
+typedef struct { bool on; int id; uint8_t x; int8_t coul; uint32_t de; } Ballon;                                                     // coul -1 : doré
+#define MAXBAL 20
+typedef struct { uint8_t gauche[3][2], choix[4][3][2]; int8_t bon; } Carte;                                                           // forme, couleur
+enum { MEM_COULEURS, MEM_FORMES, MEM_DISPARU, MEM_CHIFFRES };
 typedef struct { char texte[40]; int reponse; bool fois; } Question;
 typedef struct { uint8_t mot, encre, choix[4]; } Couleurs;
 
@@ -84,6 +96,13 @@ typedef struct {
 	Forme formes[32]; int nFormes, demande, depart0, nMouv, mouv; bool sort; uint32_t mouvA; int dedans;
 	// Tour de cadeaux
 	Tour tours[MAXJ];
+	// jeux2.c : suite = câblage, commande, suite à retenir, coffres, code, cartes... ; mien = ce que chacun a saisi
+	uint8_t suite[20], mien[MAXJ][16], props[4]; int nSuite; int8_t nMien[MAXJ], verdict[MAXJ]; int nBon, rec[MAXJ], tms[MAXJ];
+	uint8_t paquet[SUPPORT]; int variante, trou, cols, rangs, incline; bool miroir;
+	Course cou[MAXJ]; float haies[12]; int nHaies;
+	Ballon bal[MAXBAL]; uint32_t change; int ancienne;
+	char mot[8], lettres[8]; int porteur, versQui, victime, chaleur; uint32_t boum, meche;
+	uint16_t essais[MAXJ][10]; Carte carte; int serie[8], nSerie; Avatar foule[12]; int8_t gardien[MAXJ];
 	// Gobelets
 	int gobelets, nEch, msEch, balle, reponse; uint8_t ech[12][2]; int8_t gOk[MAXJ][4]; uint32_t gT[MAXJ][4];
 } Mini;
@@ -108,7 +127,8 @@ typedef struct {
 } Partie;
 static inline uint32_t reste(uint32_t fin, uint32_t t) { return fin > t ? fin - t : 0; }
 
-float hasard(uint32_t *g);
+float hasard(uint32_t *g); float gauss(uint32_t *g, float moy, float ecart);
+typedef struct { float vitesse, adresse, chaos; } Talent; Talent talent(const Partie *P, int i);
 int entier(uint32_t *g, int min, int max);
 Avatar avatarHasard(uint32_t *g);
 
@@ -136,9 +156,25 @@ int pointsAppui(const Mini *m, int t);                   // t < 0 : pas d'appui
 float lianeAngle(int t, int periode); float ressortHaut(const Mini *m, float t); float sourire(const Mini *m, int t);
 int dureeAppui(const Mini *m);
 int cadeauCentre(int k, int t);                          // en dixièmes
+// jeux2.c
+typedef struct { void (*debut)(Partie *P); void (*tick)(Partie *P); void (*joue)(Partie *P, int i, int v); } Jeu2;
+extern const Jeu2 JEUX2[NB_MG];                          // vide pour les jeux de moteur.c
+bool ensemble(int mini);                                 // tout le monde joue le même passage, même à plusieurs sur une console
+void vue2(Partie *P, int joueur);
+bool appuiSomme(int mini);                               // les trois essais s'additionnent
+float viseur(const Mini *m, int t); int boitesTombees(const Mini *m, int t); float fuseeHaut(const Mini *m, int t);
+float jauge(int t);                                      // Tirs au but : 0 à 1 et retour
+int marques(const uint8_t *code, int essai, int k);      // Piratage : 2 bien placé, 1 ailleurs, 0 absent
+#define COURSE 120
+#define TOTAL_LUNE 60.f
+#define VITE 5.f
+#define ESCARGOT 70
+typedef struct { const char *nom; float v; } Part; extern const Part PARTS[11];
+extern const char *STATIONS[8], *CHAINES[8], *PARFUMS[6];
+enum { BUT = 1, ARRET, DESSUS, RATE };
 float gobeletX(const Mini *m, int gobelet, float *z);    // position pendant le mélange
 int tremplinMetres(int t, int rampe);
 #define TREMPLIN_MARGE 1200
 extern const char *NOMS_COULEURS[5];
 // Durées (ms)
-enum { D_DECOMPTE = 3000, D_CALCUL = 35000, D_COULEURS = 35000, D_TAUPES = 30000, D_LAB = 45000, D_CADEAUX = 55000, D_CHRONO_VISIBLE = 3000 };
+enum { D_DECOMPTE = 3000, D_CALCUL = 35000, D_COULEURS = 35000, D_TAUPES = 30000, D_LAB = 45000, D_CADEAUX = 55000, D_BALLONS = 30000, D_PERLES = 30000, D_PAIRES = 60000, D_PIRATAGE = 60000, D_PUZZLE = 40000, D_TRI = 40000, D_ESCARGOTS = 26000, D_HAIES = 32000, D_LUNE = 32000, D_CHRONO_VISIBLE = 3000 };

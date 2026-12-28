@@ -21,6 +21,29 @@ const FicheMini FICHES[NB_MG] = {
 	{"Photo souvenir", "Le modèle grimace, fait semblant... puis sourit pour de vrai, très brièvement. Prends LA photo au plus grand sourire ! Une seule photo par manche, 3 manches.", "A ou touche CLIC !"},
 	{"Ressort", "Le ressort rebondit de plus en plus vite et donne de plus en plus d'élan. Appuie quand il est tout en haut : attendre rapporte plus, mais vise juste ! 3 sauts, le plus haut compte.", "A ou touche SAUTER"},
 	{"Tour de cadeaux", "Un cadeau se balance en l'air. Lâche-le juste au-dessus de ta tour ! Ce qui dépasse tombe et le suivant sera plus petit. La plus haute tour gagne.", "A ou touche LÂCHER"},
+	{"Aiguillages", "Suis les rails des yeux, puis règle les 3 aiguillages (en haut ou en bas) pour que le train arrive à la gare demandée. Bonne gare : 1 point, et 1 de plus pour le plus rapide ! 6 trains.", "Touche les aiguillages, puis PARTEZ !"},
+	{"Alunissage", "Ta capsule tombe vers la Lune. Maintiens MOTEUR pour freiner, lâche pour tomber. Pose-toi à moins de 5 m/s : plus c'est doux, plus ça rapporte. 2 essais, le meilleur compte.", "Maintiens A ou le bouton MOTEUR"},
+	{"Feu d'artifice", "La fusée monte en ralentissant, s'arrête tout en haut... puis retombe. Fais-la éclater pile au sommet ! Si elle touche le sol, c'est un pétard mouillé. 3 fusées, les points s'additionnent.", "A ou touche ÉCLATE !"},
+	{"Coupe juste", "On te demande une part : la moitié, un tiers, 40 %... Fais glisser le couteau et coupe la baguette au bon endroit, à l'œil ! La part se compte depuis la gauche. 5 baguettes.", "Glisse le stylet, puis COUPER (A)"},
+	{"Ballons volants", "Éclate seulement les ballons de la couleur demandée (+1). Une mauvaise couleur te coûte un point, et la couleur change souvent ! Le ballon doré vaut 3 points.", "Touche les ballons au stylet"},
+	{"Patate explosive", "Une bombe passe de main en main. Si tu l'as, touche les lettres du mot dans l'ordre pour l'envoyer à quelqu'un d'autre. Celui qui l'a quand elle explose est éliminé. Le dernier debout gagne.", "Touche les lettres au stylet"},
+	{"Chamboule-tout", "Le viseur va et vient devant la pyramide de boîtes : lance la balle quand il passe pile au milieu ! 6 boîtes d'un coup : 4 points de bonus. 3 lancers, les points s'additionnent.", "A ou touche LANCER"},
+	{"Course d'escargots", "Tapote pour faire avancer ton escargot jusqu'à la salade ! Mais pas trop vite : au-delà de 8 appuis par seconde, il s'essouffle et s'arrête un moment. Trouve le bon rythme !", "Tapote A ou l'écran"},
+	{"Cornet glacé", "Un client commande un cornet : retiens les boules dans l'ordre, de bas en haut ! Puis refais-le de mémoire. Le plus rapide marque 3 points, puis 2, puis 1. Une boule de plus à chaque commande.", "Touche les parfums"},
+	{"Course de haies", "Ton coureur file tout seul : appuie pour sauter chaque haie. Trop tôt ou trop tard, tu la renverses et tu perds ton élan ! Premier au bout des 120 mètres.", "A ou touche SAUTER"},
+	{"Mémo-flash", "Mémorise ce qui s'affiche : une suite à refaire dans l'ordre, ou une rangée d'objets où il faudra trouver celui qui a disparu. Ça se corse à chaque niveau, et une erreur t'élimine.", "Pavé tactile"},
+	{"Drôle de mouton", "Dans le troupeau, un seul mouton n'est pas comme les autres : trouve-le vite ! Le premier marque 3 points, puis 2, puis 1. Une erreur te bloque un instant. 7 troupeaux.", "Touche le mouton au stylet"},
+	{"Ombres chinoises", "Une ombre se dessine en haut : à quoi appartient-elle ? Touche la bonne image parmi les quatre. Le plus rapide marque 3 points, les autres 1. Une erreur et tu attends la suivante ! 7 ombres.", "Touche la bonne image"},
+	{"Paires de fruits", "Retourne les cartes deux par deux pour retrouver les 8 paires de fruits. Tout le monde a le même jeu ! Le premier qui trouve toutes les paires gagne.", "Touche les cartes"},
+	{"Pas comptés", "Le marcheur avance d'un pas régulier. Au bout de 5 pas, tout devient invisible : continue de compter dans ta tête et appuie sur STOP au nombre de pas demandé ! 3 manches.", "A ou touche STOP"},
+	{"Tirs au but", "La jauge monte et descend : tire à gauche, au centre ou à droite quand elle est dans le vert. Trop faible, le gardien l'arrête mieux ; trop fort, c'est au-dessus ! Dans la zone dorée, c'est imparable. 5 tirs.", "Touche une direction (Y, X, A)"},
+	{"Chasse aux perles", "Les huîtres s'ouvrent et se referment : attrape la perle (+1), ou la dorée (+3) ! Attention au crabe caché (-1), et ne te fais pas pincer quand elle se referme : ta main serait bloquée.", "Touche les huîtres au stylet"},
+	{"Piratage", "Trouve le code secret de 4 chiffres (de 1 à 6, tous différents). Vert : bien placé. Orange : dans le code, mais ailleurs. Gris : absent. Le premier qui trouve gagne.", "Pavé tactile"},
+	{"Puzzle express", "Chaque image est coupée en deux : trouve vite la moitié droite qui complète la gauche (mêmes formes, mêmes couleurs). Une erreur bloque ta main un court instant. 40 secondes !", "Touche la bonne moitié"},
+	{"Partage du trésor", "Cinq coffres, leur contenu est écrit dessus. Chacun en choisit un en secret... mais ceux qui choisissent le même se le partagent ! 5 manches, le plus de pièces gagne.", "Touche un coffre"},
+	{"Tri éclair", "Touche les nombres du plus petit au plus grand. Une erreur et la série recommence ! Le premier à finir les 8 séries gagne.", "Touche les nombres"},
+	{"Où est-il ?", "Mémorise le personnage, puis retrouve-le parmi les sosies ! Le plus rapide marque 3 points, le suivant 2, les autres 1. Une erreur : rien pour cette manche. 5 manches.", "Touche son numéro"},
+	{"Zappeur fou", "La télé zappe toute seule. Appuie dès que la chaîne demandée apparaît : le plus rapide marque un point. Sur une mauvaise chaîne, ta télécommande est bloquée jusqu'à la manche suivante ! 5 manches.", "A ou touche ZAP !"},
 };
 const char *NOMS_PERSOS[NB_PERSOS] = {"Équilibré", "Agressif", "Lent mais précis", "Glitch"};
 const char *NOMS_BOTS[NB_PERSOS][4] = {
@@ -37,7 +60,7 @@ float hasard(uint32_t *g) {                    // mulberry32, comme la version w
 	return (float)((t ^ (t >> 14)) >> 8) / 16777216.0f;
 }
 int entier(uint32_t *g, int min, int max) { return min + (int)(hasard(g) * (max - min + 1)); }
-static float gauss(uint32_t *g, float moy, float ecart) {
+float gauss(uint32_t *g, float moy, float ecart) {
 	float u = fmaxf(hasard(g), 1e-7f), v = hasard(g);
 	return moy + ecart * sqrtf(-2 * logf(u)) * cosf(6.2831853f * v);
 }
@@ -53,8 +76,7 @@ Avatar avatarHasard(uint32_t *g) {
 }
 
 // ───────────── Bots ─────────────
-typedef struct { float vitesse, adresse, chaos; } Talent;
-static Talent talent(const Partie *P, int i) {
+Talent talent(const Partie *P, int i) {
 	static const float D[3][2] = {{.7f, .75f}, {1, .88f}, {1.35f, .96f}};
 	static const float T[NB_PERSOS][3] = {{1, 1, .1f}, {1.25f, .85f, .2f}, {.75f, 1.12f, .05f}, {1, .9f, .6f}};
 	const float *d = D[P->diff], *t = T[P->j[i].perso];
@@ -206,7 +228,11 @@ static void taupesTick(Partie *P) {
 
 // ───────────── Chrono à l'aveugle et Grand tremplin : un seul appui au bon moment ─────────────
 int tremplinMetres(int t, int rampe) { if (t < 0 || t > rampe) return 0; float k = (float)t / rampe; return (int)lroundf(40 + 100 * k * k * k); }
-bool minuteur(int id) { return id == MG_CHRONO || id == MG_TREMPLIN || id == MG_LIANE || id == MG_PHOTO || id == MG_RESSORT; }
+bool minuteur(int id) { return id == MG_CHRONO || id == MG_TREMPLIN || id == MG_LIANE || id == MG_PHOTO || id == MG_RESSORT || id == MG_ARTIFICE || id == MG_CHAMBOULE || id == MG_PAS; }
+bool appuiSomme(int id) { return id == MG_PHOTO || id == MG_ARTIFICE || id == MG_CHAMBOULE || id == MG_PAS; }
+float viseur(const Mini *m, int t) { return sinf(t * 6.2831853f / m->cible); }
+int boitesTombees(const Mini *m, int t) { if (t < 0 || t > m->cible * 3) return 0; int n = (int)lroundf(6 * (1 - fabsf(viseur(m, t) - m->f0) / .55f)); return n < 0 ? 0 : n; }
+float fuseeHaut(const Mini *m, int t) { float u = (float)t / m->cible; return fmaxf(0, m->f0 * (1 - (1 - u) * (1 - u))); }
 #define TOUR_F 6.2831853f
 #define SOMMETS 7
 float lianeAngle(int t, int periode) { return .95f * sinf(t * TOUR_F / periode); }
@@ -225,10 +251,13 @@ int pointsAppui(const Mini *m, int t) {
 		case MG_LIANE: { float ph = fmodf(t * TOUR_F / m->cible, TOUR_F); return ph < TOUR_F / 4 ? (int)lroundf(15 + 85 * sinf(2 * ph)) : ph < TOUR_F / 2 ? (int)lroundf(12 * sinf(ph)) : 0; }
 		case MG_PHOTO: return (int)lroundf(sourire(m, t));
 		case MG_RESSORT: return t > sommet(m, SOMMETS - 1) + 250 ? 0 : (int)lroundf(100 * powf(ressortHaut(m, t), 4) * (1 + .12f * (int)rebonds(m, t)));
+		case MG_ARTIFICE: { if (t >= m->cible * 2) return 0; int p = (int)lroundf(100 - fabsf((float)t - m->cible) / m->cible * 160); return p < 5 ? 5 : p; }
+		case MG_CHAMBOULE: { int n = boitesTombees(m, t); return n + (n == 6 ? 4 : 0); }
+		case MG_PAS: { int p = (int)lroundf(100 - 40 * fabsf((float)t / m->cible - m->demande)); return p < 0 ? 0 : p; }
 		default: return 0;
 	}
 }
-int dureeAppui(const Mini *m) { return m->id == MG_CHRONO ? m->cible + 5000 : m->id == MG_LIANE ? m->cible * 4 : m->id == MG_PHOTO ? 8000 : m->id == MG_RESSORT ? (int)sommet(m, SOMMETS - 1) + 400 : m->cible + TREMPLIN_MARGE; }
+int dureeAppui(const Mini *m) { return m->id == MG_ARTIFICE ? m->cible * 2 + 300 : m->id == MG_CHAMBOULE ? m->cible * 3 : m->id == MG_PAS ? (m->demande + 8) * m->cible : m->id == MG_CHRONO ? m->cible + 5000 : m->id == MG_LIANE ? m->cible * 4 : m->id == MG_PHOTO ? 8000 : m->id == MG_RESSORT ? (int)sommet(m, SOMMETS - 1) + 400 : m->cible + TREMPLIN_MARGE; }
 static bool tousAppuye(const Mini *m) { for (int i = 0; i < MAXJ; i++) if (m->joue[i] && m->appui[i] < 0) return false; return true; }
 static void appuiTour(Partie *P) {
 	Mini *m = &P->m; m->tour++; m->phase = CH_PRET; m->finPhase = m->t + 2000;
@@ -236,6 +265,9 @@ static void appuiTour(Partie *P) {
 	switch (m->id) {
 		case MG_CHRONO: m->cible = (3 + entier(ALEA, 0, 4)) * 1000 + (hasard(ALEA) < .5f ? 500 : 0); m->finPhase = m->t + 3200; break;
 		case MG_TREMPLIN: m->cible = 2200 + entier(ALEA, 0, 1199); break;
+		case MG_ARTIFICE: m->cible = 1400 + entier(ALEA, 0, 1099); m->f0 = .65f + hasard(ALEA) * .33f; m->demande = entier(ALEA, 0, 5); break;
+		case MG_CHAMBOULE: m->cible = 2400 - m->tour * 350 + entier(ALEA, 0, 299); m->f0 = entier(ALEA, -50, 50) / 100.f; break;
+		case MG_PAS: m->cible = 420 + entier(ALEA, 0, 229); m->demande = 10 + m->tour * 3 + entier(ALEA, 0, 3); break;
 		case MG_LIANE: m->cible = 2300 - m->tour * 200 + entier(ALEA, 0, 299); break;
 		case MG_RESSORT: m->f0 = .0005f + hasard(ALEA) * .0002f; m->accel = 1.1e-7f + hasard(ALEA) * .5e-7f; break;
 		case MG_PHOTO: m->cible = 8000; m->pic = 2200 + entier(ALEA, 0, 4799); m->large = 300 - m->tour * 40; m->nFaux = 0;
@@ -249,7 +281,7 @@ static void appuiTick(Partie *P) {
 	if (m->t < m->finPhase) return;
 	if (m->phase == CH_PRET) {
 		m->phase = CH_COURSE; m->depart = m->t; m->finPhase = m->t + dureeAppui(m);
-		float ideal = m->id == MG_LIANE ? m->cible * 1.125f : m->id == MG_PHOTO ? m->pic : m->id == MG_RESSORT ? sommet(m, 3) : m->cible - 90, large = m->id == MG_LIANE ? 130 : m->id == MG_PHOTO ? 170 : m->id == MG_RESSORT ? 45 : 160;
+		float ideal = m->id == MG_LIANE ? m->cible * 1.125f : m->id == MG_PHOTO ? m->pic : m->id == MG_RESSORT ? sommet(m, 3) : m->id == MG_ARTIFICE ? m->cible : m->id == MG_CHAMBOULE ? m->cible * (1 + asinf(m->f0) / 6.2831853f) : m->id == MG_PAS ? m->cible * m->demande : m->cible - 90, large = m->id == MG_LIANE ? 130 : m->id == MG_PHOTO ? 170 : m->id == MG_RESSORT ? 45 : m->id == MG_ARTIFICE ? 170 : m->id == MG_CHAMBOULE ? 90 : m->id == MG_PAS ? 600 : 160;
 		for (int i = 0; i < MAXJ; i++) if (botJoue(P, i)) { Talent s = talent(P, i); float t;
 			if (chrono) t = fmaxf(1000, m->cible + gauss(ALEA, 0, (650 / s.adresse - 450) * (1 + s.chaos)));
 			else { float e = large * (1.4f - s.adresse) * 2 * (1 + s.chaos); t = fmaxf(100, ideal + gauss(ALEA, -e * .3f, e)); }
@@ -257,7 +289,7 @@ static void appuiTick(Partie *P) {
 	} else if (m->phase == CH_COURSE) {
 		for (int i = 0; i < MAXJ; i++) if (m->joue[i]) {
 			if (chrono) { int e = m->appui[i] < 0 ? 5000 : m->appui[i] - m->cible; m->essai[i] = e; int g = e < 0 ? -e : e; m->total[i] += g; if (!g) g = 1; if (!m->essaiMin[i] || g < m->essaiMin[i]) m->essaiMin[i] = g; m->score[i] = m->total[i]; m->pts[i] = -m->total[i]; }
-			else { int d = pointsAppui(m, m->appui[i]); m->essai[i] = d; m->total[i] = m->id == MG_PHOTO ? m->total[i] + d : d > m->total[i] ? d : m->total[i]; m->score[i] = m->total[i]; m->pts[i] = m->total[i]; m->flash[i] = d ? 1 : -1; m->flashA[i] = m->t; }
+			else { int d = pointsAppui(m, m->appui[i]); m->essai[i] = d; m->total[i] = appuiSomme(m->id) ? m->total[i] + d : d > m->total[i] ? d : m->total[i]; m->score[i] = m->total[i]; m->pts[i] = m->total[i]; if (d > m->rec[i]) m->rec[i] = d; m->flash[i] = d ? 1 : -1; m->flashA[i] = m->t; }
 		}
 		m->phase = CH_RESULTAT; m->finPhase = m->t + (chrono ? 4000 : 3000);
 	} else if (m->tour < 3) appuiTour(P);
@@ -470,14 +502,15 @@ static void miniDemarre(Partie *P) {            // au début de chaque passage
 	Mini *m = &P->m;
 	m->t = 0; m->tour = 0; m->phase = 0; m->fini = false; m->fin = 0; m->prochaine = 600; m->taupeId = 0;
 	memset(m->taupes, 0, sizeof m->taupes); m->graine = (uint32_t)(hasard(ALEA) * 1e6f) * 977u + P->manche;
-	bool partage = P->nHum > 1 && m->id != MG_ESCALIER && !P->reseau;
+	bool partage = P->nHum > 1 && !ensemble(m->id) && !P->reseau; m->nBon = 0; m->aQui = -1;
 	for (int i = 0; i < MAXJ; i++) m->joue[i] = P->participe[i] && (!partage || (P->j[i].bot ? P->passe == 0 : P->humains[P->passe] == i));
 	switch (m->id) {
 		case MG_DEGAINE: degTour(P); break;
 		case MG_CALCUL: m->fin = D_CALCUL; m->q = question(m->graine, 0); for (int i = 0; i < MAXJ; i++) if (botJoue(P, i)) botCalcul(P, i); break;
 		case MG_COULEURS: m->fin = D_COULEURS; m->c = couleurs(m->graine, 0); for (int i = 0; i < MAXJ; i++) if (botJoue(P, i)) botCouleurs(P, i); break;
 		case MG_TAUPES: case MG_BANDITS: m->fin = D_TAUPES; break;
-		case MG_CHRONO: case MG_TREMPLIN: case MG_LIANE: case MG_PHOTO: case MG_RESSORT: appuiTour(P); break;
+		case MG_CHRONO: case MG_TREMPLIN: case MG_LIANE: case MG_PHOTO: case MG_RESSORT: case MG_ARTIFICE: case MG_CHAMBOULE: case MG_PAS: appuiTour(P); break;
+		default: if (JEUX2[m->id].debut) JEUX2[m->id].debut(P); break;
 		case MG_LABYRINTHE: labyrinthe(P); break;
 		case MG_COUPDOEIL: case MG_VAETVIENT: compteTour(P); break;
 		case MG_CADEAUX: cadeauxDebut(P); break;
@@ -490,7 +523,8 @@ static void miniTick(Partie *P) {
 		case MG_DEGAINE: degTick(P); break;
 		case MG_CALCUL: case MG_COULEURS: questionsTick(P); break;
 		case MG_TAUPES: case MG_BANDITS: taupesTick(P); break;
-		case MG_CHRONO: case MG_TREMPLIN: case MG_LIANE: case MG_PHOTO: case MG_RESSORT: appuiTick(P); break;
+		case MG_CHRONO: case MG_TREMPLIN: case MG_LIANE: case MG_PHOTO: case MG_RESSORT: case MG_ARTIFICE: case MG_CHAMBOULE: case MG_PAS: appuiTick(P); break;
+		default: if (JEUX2[P->m.id].tick) JEUX2[P->m.id].tick(P); break;
 		case MG_LABYRINTHE: labTick(P); break;
 		case MG_COUPDOEIL: case MG_VAETVIENT: compteTick(P); break;
 		case MG_CADEAUX: cadeauxTick(P); break;
@@ -505,7 +539,8 @@ void partieJoue(Partie *P, int i, int v) {
 		case MG_CALCUL: calculRepond(P, i, v); break;
 		case MG_COULEURS: couleursRepond(P, i, v); break;
 		case MG_TAUPES: case MG_BANDITS: taupeTape(m, i, v); break;
-		case MG_CHRONO: case MG_TREMPLIN: case MG_LIANE: case MG_PHOTO: case MG_RESSORT: appuie(m, i); break;
+		case MG_CHRONO: case MG_TREMPLIN: case MG_LIANE: case MG_PHOTO: case MG_RESSORT: case MG_ARTIFICE: case MG_CHAMBOULE: case MG_PAS: appuie(m, i); break;
+		default: if (JEUX2[m->id].joue) JEUX2[m->id].joue(P, i, v); break;
 		case MG_LABYRINTHE: labPasse(m, i, v); break;
 		case MG_COUPDOEIL: case MG_VAETVIENT: compteRepond(m, i, v); break;
 		case MG_CADEAUX: cadeauLache(P, i, (int)(m->t - m->tours[i].nait)); break;
@@ -518,7 +553,7 @@ void partieJoueA(Partie *P, int i, int v, int mesure) {
 	if (m->id == MG_DEGAINE && m->phase == DEG_GO && mesure >= 0) t2 = m->goA + mesure;
 	else if (minuteur(m->id) && m->phase == CH_COURSE) t2 = m->depart + (mesure < 0 ? 0 : mesure);
 	else if (m->id == MG_CADEAUX) t2 = m->tours[i].nait + (mesure < 0 ? 0 : mesure);
-	else if (m->id == MG_TAUPES || m->id == MG_BANDITS || m->id == MG_LABYRINTHE) t2 = mesure < 0 ? 0 : mesure;
+	else if (m->id == MG_TAUPES || m->id == MG_BANDITS || m->id == MG_LABYRINTHE || JEUX2[m->id].joue) t2 = mesure < 0 ? 0 : mesure;
 	if (t2 > t) t2 = t;
 	if (t - t2 > 1500) t2 = t - 1500 > t ? 0 : t - 1500;        // on ne remonte pas plus loin : au pire, un très mauvais signal
 	m->t = t2; partieJoue(P, i, v); m->t = t;
@@ -568,22 +603,22 @@ static void resultats(Partie *P) {
 	etape(P, ET_RESULTATS, P->reseau ? 7000 : P->nHum ? 0 : 5000);
 }
 static void joue(Partie *P) { etape(P, ET_JEU, 0); miniDemarre(P); }
-static void passage(Partie *P) { if (P->nHum > 1 && P->m.id != MG_ESCALIER && !P->reseau) etape(P, ET_PASSE, 0); else etape(P, ET_DECOMPTE, D_DECOMPTE); }
+static void passage(Partie *P) { if (P->nHum > 1 && !ensemble(P->m.id) && !P->reseau) etape(P, ET_PASSE, 0); else etape(P, ET_DECOMPTE, D_DECOMPTE); }
 
 void partieSuite(Partie *P) {
 	switch (P->etape) {
 		case ET_REGLES: passage(P); break;
 		case ET_PASSE: etape(P, ET_DECOMPTE, D_DECOMPTE); break;
 		case ET_RESULTATS: manche(P); break;
-		case ET_JEU: if (P->m.id == MG_ESCALIER && P->m.phase == ESC_CACHE) { P->m.phase = ESC_CHOIX; P->m.finPhase = P->m.t + 7000; } break;
+		case ET_JEU: if (P->m.id == MG_ESCALIER && P->m.phase == ESC_CACHE) { P->m.phase = ESC_CHOIX; P->m.finPhase = P->m.t + 7000; } if (P->m.id == MG_TRESOR && P->m.variante) { P->m.variante = 0; P->m.finPhase = P->m.t + 11000; } break;
 		default: break;
 	}
 }
 void partieAvance(Partie *P, uint32_t dt) {
 	P->t += dt;
 	if (P->etape == ET_JEU) {
-		P->m.t += dt; miniTick(P);
-		if (P->m.fini) { if (!P->reseau && P->nHum > 1 && P->m.id != MG_ESCALIER && P->passe + 1 < P->nHum) { P->passe++; etape(P, ET_PASSE, 0); } else resultats(P); }
+		P->m.t += dt; miniTick(P); partieVue(P);
+		if (P->m.fini) { if (!P->reseau && P->nHum > 1 && !ensemble(P->m.id) && P->passe + 1 < P->nHum) { P->passe++; etape(P, ET_PASSE, 0); } else resultats(P); }
 	} else if (P->finEtape && P->t >= P->finEtape) {
 		if (P->etape == ET_DECOMPTE) joue(P); else partieSuite(P);
 	}
@@ -592,7 +627,7 @@ void partieFinRapide(Partie *P) { for (int k = 0; k < 4000000 && P->etape != ET_
 int partieHumain(const Partie *P) {
 	if (P->enLigne || P->reseau) return P->moi >= 0 && P->participe[P->moi] ? P->moi : -1;
 	if (!P->nHum) return -1;
-	if (P->m.id == MG_ESCALIER) return P->etape == ET_JEU ? (P->m.aQui >= 0 ? P->m.aQui : P->nHum == 1 ? P->humains[0] : -1) : P->humains[0];
+	if (ensemble(P->m.id)) return P->etape == ET_JEU ? (P->m.aQui >= 0 ? P->m.aQui : P->nHum == 1 ? P->humains[0] : -1) : P->humains[0];
 	return P->humains[P->passe];
 }
 void partiePret(Partie *P, int i) {
@@ -607,6 +642,7 @@ void partieDevientBot(Partie *P, int i) {
 	if (P->etape == ET_REGLES) for (int k = 0; k < P->n; k++) if (P->pret[k]) { partiePret(P, k); break; }
 }
 void partieVue(Partie *P) {
+	if (P->etape == ET_JEU && !P->enLigne) { int k = partieHumain(P); if (k >= 0) vue2(P, k); }
 	Mini *m = &P->m; int h = P->moi; if (!P->reseau || h < 0 || P->etape != ET_JEU || !m->joue[h]) return;
 	if (m->id == MG_CALCUL) m->q = question(m->graine, m->index[h]);
 	if (m->id == MG_COULEURS) m->c = couleurs(m->graine, m->index[h]);

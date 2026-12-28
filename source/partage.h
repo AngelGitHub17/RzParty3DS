@@ -3,7 +3,7 @@
 #pragma once
 #include "moteur.h"
 
-#define PROTO 1                         // à augmenter dès que Partie, Mini ou les paquets changent
+#define PROTO 2                         // à augmenter dès que Partie, Mini ou les paquets changent
 #define NOEUDS 17                       // numéros de console : 1 = l'hôte
 #define TOUS 0xFFFF
 #define PAQUET 1400                     // une trame sans fil fait 1478 octets au plus

@@ -3,6 +3,7 @@
 #include "rendu.h"
 #include "ligne.h"
 #include "sansfil.h"
+#include "icones.h"
 
 typedef enum { A_TITRE, A_SALON, A_AJOUT, A_FICHE, A_EDIT, A_MINIS, A_RECORDS, A_PARTIE, A_LIGNE, A_SANSFIL } Ecran;
 #define MAXPROFILS 8
@@ -54,6 +55,9 @@ void ovale(float x, float y, float z, float l, float h, u32 k); void disque2(flo
 void carte(float x, float y, float l, float h, uint32_t c);                              // panneau avec une tranche en dessous
 void tete(float x, float y, float r, const Avatar *a, bool gris);
 void coeur(float x, float y, float s, uint32_t c);
+void icone(int id, float cx, float cy, float t);                                            // t : largeur voulue
+void iconeOmbre(int id, float cx, float cy, float t, float angle, bool miroir, uint32_t c);
+void trait(float x0, float y0, float x1, float y1, float e, uint32_t c);
 void coche(float x, float y, float s, uint32_t c);
 enum { B_NORMAL = 0, B_RAPIDE = 1, B_MORT = 2, B_MUET = 4, B_CHOISI = 8, B_SANSFOC = 16 };               // rapide : dès que le stylet touche
 bool bouton(float x, float y, float l, float h, const char *t, float px, uint32_t c, int opt);
@@ -79,3 +83,10 @@ void secondes(char *b, int n, int ms);                                          
 // ── Écran du bas ──
 void ecranAvant(void);                 // avant l'image : clavier, musique, bruitages, records
 void ecranBas(void);
+
+// ── Pièces de ecrans.c réutilisées par ecrans2.c et les modes ──
+void barre(uint32_t r, uint32_t total, uint32_t c); bool grosBouton(const char *t, uint32_t c, bool actif); void rienAFaire(const char *s); void joue(int h, int v); void fond(void); void entete(const char *t);
+bool bas2(int h);                       // écran du bas d'un jeu de jeux2.c ; faux si ce n'en est pas un
+void haut2(int h); void pastille2(int i, char *b, int n); void bandeau(const char *s, uint32_t c);
+extern float couteau;                   // Coupe juste : position du couteau (0 à 1)
+void panneau(float x, float y, float l, float h, uint32_t c);                             // cadre plein sur l'écran du haut

@@ -1,11 +1,14 @@
 // Plusieurs consoles simulées dans le même programme : paquets perdus, en retard et dans le désordre. Vérifie que tout le monde voit la même partie.
 #include "../source/partage.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #define N 5
 static Partie P[N]; static Partage G[N]; static uint32_t g = 99, T; static int perte = 12, moiEnvoi, octets;
 typedef struct { int de, vers, n; uint32_t a; uint8_t d[1500]; } Vol; static Vol v[4000]; static int nv;
+#define JOUE(v) partageJoue(&G[k], v)
+#define DE(a, b) entier(&g, a, b)
 static void envoie(int vers, const void *d, int n) { octets += n; if (n > PAQUET) { puts("trame trop longue"); exit(1); }
 	for (int k = 0; k < N; k++) { if (k == moiEnvoi || (vers != TOUS && vers != k + 1) || entier(&g, 0, 99) < perte || nv >= 4000) continue; Vol *q = &v[nv++]; q->de = moiEnvoi + 1; q->vers = k; q->n = n; q->a = T + entier(&g, 2, hasard(&g) < .05f ? 160 : 30); memcpy(q->d, d, n); } }
 static void joueur(int k) {        // joue comme le ferait quelqu'un devant cette console, d'après ce qu'elle affiche
@@ -24,12 +27,14 @@ static void joueur(int k) {        // joue comme le ferait quelqu'un devant cett
 		case MG_RESSORT: if (m->phase == CH_COURSE && t > 2500 && ressortHaut(m, t) > .97f) partageJoue(&G[k], 0); break;
 		case MG_LABYRINTHE: { int q = m->py[h] * LAB + m->px[h]; static const int D[4] = {-LAB, 1, LAB, -1}; if (x < .1f) for (int d = 0; d < 4; d++) if (m->cases[q] >> d & 1 && m->dist[q + D[d]] < m->dist[q]) { partageJoue(&G[k], d); break; } break; }
 		case MG_COUPDOEIL: case MG_VAETVIENT: if (m->phase == CO_REPOND && m->choix[h] < 0 && x < .02f) { int q = 0; for (int i = 0; i < m->nFormes; i++) q += m->formes[i].genre == m->demande; partageJoue(&G[k], m->id == MG_VAETVIENT ? m->dedans : q); } break;
+#include "joueur2.h"
 		case MG_CADEAUX: { Tour *u = &m->tours[h]; if (!u->fini && m->t > u->nait + 300 && abs(cadeauCentre(u->nb, m->t - u->nait) - (u->b[u->nb][0] + u->b[u->nb][1]) / 2) < 14) partageJoue(&G[k], 0); break; }
 	}
 }
 static int place(int noeud) { for (int i = 0; i < P[0].n; i++) if (G[0].noeuds[i] == noeud) return i; return -1; }
 static void faux(const char *s) { printf("FAUX : %s (t=%u)\n", s, T); exit(1); }
 int main(int c, char **a) {
+	printf("état : %d octets\n", (int)sizeof(Partie));
 	if (c > 1) perte = atoi(a[1]);
 	for (int mg = 0; mg < NB_MG; mg++) {
 		nv = 0; octets = 0; Avatar av = {1, 2, 0, 0, 0, 0, 0, 0}; char nom[20]; partieReglages(&P[0]); P[0].alea = 7 + mg; P[0].regle = REGLE_SCORE; P[0].cible = 5; memset(P[0].choisis, 0, sizeof P[0].choisis); P[0].choisis[mg] = true;

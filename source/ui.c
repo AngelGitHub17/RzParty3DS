@@ -4,11 +4,11 @@
 #include <stdio.h>
 #include <string.h>
 
-Entree E; static C2D_Font fTexte, fTitre; static C2D_TextBuf tb;
+Entree E; static C2D_Font fTexte, fTitre; static C2D_SpriteSheet planche; static C2D_TextBuf tb;
 static struct { float x, y, l, h; } zones[64], avant[64]; static int nz, nAvant, enfoncee = -1, foc = -1; static bool voirFoc; static u32 consomme; static int sansFoc;
 bool uiFocus(void) { return voirFoc && foc >= 0; }
 
-void uiInit(void) { fTexte = C2D_FontLoad("romfs:/texte.bcfnt"); fTitre = C2D_FontLoad("romfs:/titre.bcfnt"); C2D_FontSetFilter(fTexte, GPU_LINEAR, GPU_LINEAR); C2D_FontSetFilter(fTitre, GPU_LINEAR, GPU_LINEAR); tb = C2D_TextBufNew(8192); }
+void uiInit(void) { fTexte = C2D_FontLoad("romfs:/texte.bcfnt"); fTitre = C2D_FontLoad("romfs:/titre.bcfnt"); planche = C2D_SpriteSheetLoad("romfs:/icones.t3x"); C2D_FontSetFilter(fTexte, GPU_LINEAR, GPU_LINEAR); C2D_FontSetFilter(fTitre, GPU_LINEAR, GPU_LINEAR); tb = C2D_TextBufNew(8192); }
 void uiDebut(void) {
 	C2D_TextBufClear(tb); consomme = 0; sansFoc = 0;
 	touchPosition t; hidTouchRead(&t); bool av = E.doigt; E.bas = hidKeysDown(); E.tenu = hidKeysHeld(); E.doigt = E.tenu & KEY_TOUCH; E.pose = E.doigt && !av; E.leve = !E.doigt && av;
@@ -58,6 +58,9 @@ void tete(float x, float y, float r, const Avatar *a, bool gris) {
 	rect(x - r * .22f, y + r * .42f, r * .44f, fmaxf(1.2f, r * .11f), ENCRE, 255);
 }
 void coeur(float x, float y, float s, uint32_t c) { for (int p = 0; p < 2; p++) { float t = p ? s : s + 1.6f; u32 k = p ? c2(c, 255) : c2(ENCRE, 255); disque2(x - s * .45f, y - s * .2f, .5f, t * .55f, k); disque2(x + s * .45f, y - s * .2f, .5f, t * .55f, k); C2D_DrawTriangle(x - t * .93f, y + s * .05f, k, x + t * .93f, y + s * .05f, k, x, y + t, k, .5f); } }
+void icone(int id, float cx, float cy, float t) { if (id < 0 || id >= NB_ICONES || !planche) return; C2D_Image im = C2D_SpriteSheetGetImage(planche, id); float e = t / im.subtex->width; C2D_DrawImageAt(im, cx - t / 2, cy - im.subtex->height * e / 2, .5f, NULL, e, e); }
+void iconeOmbre(int id, float cx, float cy, float t, float a, bool mir, uint32_t c) { if (id < 0 || id >= NB_ICONES || !planche) return; C2D_Image im = C2D_SpriteSheetGetImage(planche, id); float e = t / im.subtex->width; C2D_ImageTint ti; C2D_PlainImageTint(&ti, c2(c, 255), 1); C2D_DrawImageAtRotated(im, cx, cy, .5f, a, &ti, mir ? -e : e, e); }
+void trait(float x0, float y0, float x1, float y1, float e, uint32_t c) { C2D_DrawLine(x0, y0, c2(c, 255), x1, y1, c2(c, 255), e, .5f); }
 void coche(float x, float y, float s, uint32_t c) { u32 k = c2(c, 255); C2D_DrawLine(x - s * .6f, y, k, x - s * .1f, y + s * .5f, k, s * .34f, .5f); C2D_DrawLine(x - s * .1f, y + s * .5f, k, x + s * .7f, y - s * .5f, k, s * .34f, .5f); }
 
 const char *autour(const char *nom) {          // « Au tour de Didi », « Au tour d'Angel »

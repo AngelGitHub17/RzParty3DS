@@ -5,8 +5,11 @@
 #include <string.h>
 
 const uint32_t COUL_MINI[NB_MG] = {0xF0483E, 0x2F7BEF, 0x5DB52E, 0x18A9BD, 0x9257E8, 0xF45FAE, 0xFF8A1F, 0x4FA3F0,
-	0x2EA36A, 0xE0A100, 0xD9643A, 0xB0703A, 0x3C9A3A, 0xD44FC0, 0x5B6CF0, 0xE0445E};
-enum { SC_ILE, SC_EDIT, SC_PLATEAU, SC_JARDIN, SC_ESCALIER, SC_GOBELETS, SC_TREMPLIN, SC_PODIUM, SC_LAB, SC_FORMES, SC_MAISON, SC_SALOON, SC_LIANE, SC_PHOTO, SC_RESSORT, SC_CADEAUX, NB_SC };
+	0x2EA36A, 0xE0A100, 0xD9643A, 0xB0703A, 0x3C9A3A, 0xD44FC0, 0x5B6CF0, 0xE0445E,
+	0x3E9B6E, 0x5A6BA8, 0x7A3FB8, 0xC9862E, 0x2BA7DE, 0xE8742C, 0xD94A3D, 0x6FA52B, 0xF07FA8, 0xD8552F, 0x7D5BE0, 0x4FA82E,
+	0xC98A1A, 0xE0527A, 0x3D8FD0, 0x2B9E52, 0x3AA6C9, 0x2E4C7E, 0xE09A1F, 0xB07A2A, 0x2F7BEF, 0xF08A3E, 0xC0392B};
+enum { SC_ILE, SC_EDIT, SC_PLATEAU, SC_JARDIN, SC_ESCALIER, SC_GOBELETS, SC_TREMPLIN, SC_PODIUM, SC_LAB, SC_FORMES, SC_MAISON, SC_SALOON, SC_LIANE, SC_PHOTO, SC_RESSORT, SC_CADEAUX,
+	SC_ESPACE, SC_FUSEE, SC_PAIN, SC_HAIES, SC_ESCARGOTS, SC_BOITES, SC_PAS, SC_BUT, SC_COFFRES, SC_FOULE, NB_SC };
 static Maille mCiel, mIle, mNuage, mScene, mBord, mPilier, mFeu, mJardin, mTaupe, mCouloir, mTable, mGobelet, mBalle, mTremplin, mPodium, mSocle, mTotem, mLab, mForme[4], mTableau, mMaison, mSaloon, mBandit, mHabitant, mJungle, mLiane, mStudio, mModele, mBouche, mRessort, mCadeau, mRuban;
 static uint8_t labVu[LAB * LAB]; static bool labPret;
 static int scene = -1; static Camera cam, camV; static float tSc;
@@ -65,8 +68,9 @@ static void nouveauxDecors(void) {
 	// Tour de cadeaux
 	fDebut(); fBord(true); fCouleur(0xFFFFFF); fBoite(1, 1, 1); mCadeau = fFin(); fDebut(); fCouleur(0xFFFFFF); fBoite(.16f, 1.02f, 1.03f); fBoite(1.01f, .2f, 1.03f); mRuban = fFin();
 }
+static void decors2(void);
 void scInit(void) {
-	nouveauxDecors();
+	nouveauxDecors(); decors2();
 	static const float B[7] = {-1.2f, -.12f, 0, .12f, .30f, .62f, 1.4f}; static const uint32_t C[7] = {0xCDEBFF, 0xCDEBFF, 0xC4E7FF, 0xA5DAFC, 0x7FC8F7, 0x5EB8F2, 0x5EB8F2};
 	fDebut(); fUni(true); for (int i = 0; i < 6; i++) for (int s = 0; s < 16; s++) { float a = s * PI_F / 8, b = a + PI_F / 8, r0 = 40 * cosf(B[i]), r1 = 40 * cosf(B[i + 1]), y0 = 40 * sinf(B[i]), y1 = 40 * sinf(B[i + 1]);   // vu de l'intérieur
 		fQuad((float[4][3]){{sinf(b) * r0, y0, cosf(b) * r0}, {sinf(a) * r0, y0, cosf(a) * r0}, {sinf(a) * r1, y1, cosf(a) * r1}, {sinf(b) * r1, y1, cosf(b) * r1}}, (uint32_t[4]){C[i], C[i], C[i + 1], C[i + 1]}); } mCiel = fFin();
@@ -121,12 +125,15 @@ void scOublie(void) { for (int i = P.n; i < MAXJ; i++) if (pi[i].pret) { fLibere
 static void va(int i, float x, float y, float z, float ry) { Pion *p = &pi[i]; p->tx = x; p->ty = y; p->tz = z; p->tr = ry; p->vu = true; if (tSc == 0) { p->x = x; p->y = y; p->z = z; p->ry = ry; } }
 static float rangee(int k, int n) { float e = fminf(1.25f, 7.6f / n); return (k - (n - 1) / 2.f) * e; }
 
+static bool direct(void);
+static uint32_t coulJ(int i); static void dessinePion(const Pion *p, int i, bool ombre);
+#include "scenes2.h"
 static int bonneScene(void) {
 	if (ecran == A_EDIT || (ecran == A_FICHE && fiche >= 0)) return SC_EDIT;
 	if (ecran != A_PARTIE || (P.enLigne && LG.autre)) return SC_ILE;
 	if (P.etape == ET_PODIUM) return SC_PODIUM;
 	if (P.etape == ET_RESULTATS) return SC_PLATEAU;
-	switch (P.m.id) { case MG_TAUPES: return SC_JARDIN; case MG_ESCALIER: return SC_ESCALIER; case MG_GOBELETS: return SC_GOBELETS; case MG_TREMPLIN: return SC_TREMPLIN; case MG_LABYRINTHE: return P.etape == ET_JEU || labPret ? SC_LAB : SC_PLATEAU; case MG_COUPDOEIL: return SC_FORMES; case MG_VAETVIENT: return SC_MAISON; case MG_BANDITS: return SC_SALOON; case MG_LIANE: return SC_LIANE; case MG_PHOTO: return SC_PHOTO; case MG_RESSORT: return SC_RESSORT; case MG_CADEAUX: return SC_CADEAUX; default: return SC_PLATEAU; }
+	switch (P.m.id) { case MG_TAUPES: return SC_JARDIN; case MG_ESCALIER: return SC_ESCALIER; case MG_GOBELETS: return SC_GOBELETS; case MG_TREMPLIN: return SC_TREMPLIN; case MG_LABYRINTHE: return P.etape == ET_JEU || labPret ? SC_LAB : SC_PLATEAU; case MG_COUPDOEIL: return SC_FORMES; case MG_VAETVIENT: return SC_MAISON; case MG_BANDITS: return SC_SALOON; case MG_LIANE: return SC_LIANE; case MG_PHOTO: return SC_PHOTO; case MG_RESSORT: return SC_RESSORT; case MG_CADEAUX: return SC_CADEAUX; default: return scene2(P.m.id); }
 }
 static float hautPilier(int i) {
 	const Mini *m = &P.m; if (P.etape == ET_RESULTATS) { if (!P.participe[i]) return .06f; int der = 0; for (int k = 0; k < P.n; k++) if (P.place[k] > der) der = P.place[k]; return .25f + 1.45f * (der ? 1 - (float)P.place[i] / der : 1); }
@@ -135,7 +142,7 @@ static float hautPilier(int i) {
 	return .28f;
 }
 static float liA[MAXJ], liZ[MAXJ], tourX[MAXJ], monte; static int tourA = -1;      // liane ou ressort de chacun ; tours de cadeaux
-static bool direct(void) { return scene == SC_TREMPLIN || scene == SC_LIANE || scene == SC_RESSORT; }         // positions calculées à chaque image, sans lissage
+static bool direct(void) { return scene == SC_TREMPLIN || scene == SC_LIANE || scene == SC_RESSORT || scene == SC_HAIES; }         // positions calculées à chaque image, sans lissage
 void scMaj(float dt) {
 	int n = bonneScene(); if (n != scene) { scene = n; tSc = 0; } const Mini *m = &P.m; int h = partieHumain(&P);
 	bool seul = !P.n && (ecran == A_LIGNE || ecran == A_SANSFIL) && S.nProfils; nPi = P.n ? P.n : seul ? 1 : ecran == A_TITRE ? 4 : 0;
@@ -171,6 +178,7 @@ void scMaj(float dt) {
 			c = li ? (Camera){1.7f, 4.3f, 15.5f, 1.7f, 2.7f, 0, 38} : (Camera){0, 2.9f, 9.4f, 0, 2.15f, 0, 40}; break; }
 		case SC_PHOTO: { int k = 0; for (int i = 0; i < P.n; i++) if (P.participe[i]) { int d = k++, c1 = d & 1 ? 1 : -1; va(i, c1 * (2.5f + (d / 2) * .8f), 0, .4f + (d / 2) * .5f, -c1 * 1.1f); pi[i].tt = .95f; } c = (Camera){0, 2.35f, 8.4f, 0, 1.95f, 0, 36}; break; }
 		case SC_CADEAUX: { int g = h; for (int i = 0; g < 0 && i < P.n; i++) if (P.participe[i]) g = i; int haut = P.etape == ET_JEU && g >= 0 ? m->tours[g].nb : 0; tourA = g; float y = fmaxf(0, (haut - 3) * .44f); monte += (y - monte) * fminf(1, dt * 4); int k = 0; for (int i = 0; i < P.n; i++) if (P.participe[i] && i != g) { int d = k++, c1 = d & 1 ? 1 : -1; tourX[i] = c1 * (3.05f + (d / 2) * 1.05f); } if (g >= 0) { va(g, -2.1f, monte > .02f ? monte : 0, 1.1f, .5f); } c = (Camera){0, 2.9f + monte, 9, 0, 1.75f + monte, 0, 38}; break; }
+		case SC_ESPACE: case SC_FUSEE: case SC_PAIN: case SC_HAIES: case SC_ESCARGOTS: case SC_BOITES: case SC_PAS: case SC_BUT: case SC_COFFRES: case SC_FOULE: maj2(&c, dt, h); break;
 		case SC_PODIUM: { static const float X[3] = {0, -1.45f, 1.45f}, Y[3] = {1.5f, 1, .6f}; int pris[3] = {0}, reste = 0, autres = 0; for (int i = 0; i < P.n; i++) autres += P.rang[i] > 2 || (P.rang[i] > 0 && 0);
 			for (int i = 0; i < P.n; i++) { int r = P.rang[i]; if (r <= 2) { int q = pris[r]++; float dx = q ? (q & 1 ? .5f : -.5f) : 0; va(i, X[r] + dx, Y[r], q * -.1f, 0); } else { va(i, (reste & 1 ? 1 : -1) * (2.8f + (reste / 2) * .75f), 0, .6f + (reste / 2) * .3f, 0); reste++; pi[i].penche += (.16f - pi[i].penche) * fminf(1, dt * 9); } }
 			(void)autres; float a = sinf(temps * .35f) * .32f; float d = P.n > 5 ? 11 : 9; c = (Camera){sinf(a) * d, 3.1f, cosf(a) * d, 0, 1.35f, 0, 36}; break; }
@@ -196,8 +204,8 @@ static void dessinePion(const Pion *p, int i, bool ombre) {
 static uint32_t coulJ(int i) { return teinte(P.j[i].av.corps); }
 void scDessine(float iod) {
 	const Mini *m = &P.m; bool jeu = ecran == A_PARTIE && P.etape == ET_JEU; rVue(&camV, iod); C3D_Mtx q;
-	bool nuit = scene == SC_PLATEAU || scene == SC_PODIUM; q = pose(camV.x, 0, camV.z, 0, 1); if (scene != SC_GOBELETS && scene != SC_FORMES && scene != SC_PHOTO) rMaille(&mCiel, &q, nuit ? 0x86A6F0 : 0xFFFFFF, 1, 0);
-	if (scene == SC_ILE || scene == SC_ESCALIER || scene == SC_MAISON || scene == SC_LIANE || scene == SC_RESSORT || scene == SC_CADEAUX || scene == SC_TREMPLIN || scene == SC_EDIT) for (int i = 0; i < 4; i++) { float x = fmodf(i * 9.3f + temps * (.25f + i * .05f), 36) - 18; q = pose(x + camV.vx, (scene == SC_ILE ? 4.2f : 6) + (i * 37 % 5) * .75f, -15 - i * 1.5f, 0, .9f + i * .18f); rMaille(&mNuage, &q, 0xFFFFFF, .92f, 0); }
+	bool nuit = scene == SC_PLATEAU || scene == SC_PODIUM; q = pose(camV.x, 0, camV.z, 0, 1); if (scene != SC_GOBELETS && scene != SC_FORMES && scene != SC_PHOTO && scene != SC_ESPACE && scene != SC_FUSEE && scene != SC_PAIN && scene != SC_FOULE) rMaille(&mCiel, &q, nuit ? 0x86A6F0 : 0xFFFFFF, 1, 0);
+	if (scene == SC_ILE || scene == SC_ESCALIER || scene == SC_MAISON || scene == SC_LIANE || scene == SC_RESSORT || scene == SC_CADEAUX || scene == SC_HAIES || scene == SC_ESCARGOTS || scene == SC_PAS || scene == SC_TREMPLIN || scene == SC_EDIT) for (int i = 0; i < 4; i++) { float x = fmodf(i * 9.3f + temps * (.25f + i * .05f), 36) - 18; q = pose(x + camV.vx, (scene == SC_ILE ? 4.2f : 6) + (i * 37 % 5) * .75f, -15 - i * 1.5f, 0, .9f + i * .18f); rMaille(&mNuage, &q, 0xFFFFFF, .92f, 0); }
 	switch (scene) {
 		case SC_ILE: q = pose(0, sinf(temps * .8f) * .05f, 0, 0, 1); rMaille(&mIle, &q, 0xFFFFFF, 1, .03f); break;
 		case SC_EDIT: q = pose(0, 0, 0, temps * .3f, 1); rMaille(&mSocle, &q, 0xFFFFFF, 1, .014f); dessinePion(&pe, 0, true); return;
@@ -215,6 +223,7 @@ void scDessine(float iod) {
 			for (int g = 0; g < n; g++) { float z = 0, x = jeu ? gobeletX(m, g, &z) : g; x = (x - (n - 1) / 2.f) * e; z *= .85f; bool b = jeu && g == m->balle; float l = b ? leve * 1.25f : 0; rOmbre(x, 0, z, .66f, 1); if (b && leve > .02f) { C3D_Mtx s = pose(x, .27f, z, 0, 1); rMaille(&mBalle, &s, 0xFFFFFF, 1, .025f); } q = pose(x, l, z - l * .25f, 0, 1); rMaille(&mGobelet, &q, 0xFFFFFF, 1, .028f); }
 			return; }
 		case SC_TREMPLIN: q = pose(0, 0, 0, 0, 1); rMaille(&mTremplin, &q, 0xFFFFFF, 1, .035f); break;
+		case SC_ESPACE: case SC_FUSEE: case SC_PAIN: case SC_HAIES: case SC_ESCARGOTS: case SC_BOITES: case SC_PAS: case SC_BUT: case SC_COFFRES: case SC_FOULE: if (dessine2(jeu)) return; break;
 		case SC_LAB: q = pose(0, 0, 0, 0, 1); rMaille(&mLab, &q, 0xFFFFFF, 1, .03f); break;
 		case SC_FORMES: { q = pose(0, 0, 0, 0, 1); rMaille(&mTableau, &q, 0xFFFFFF, 1, 0); static const uint32_t C[6] = {0xF0483E, 0x4FA3F0, 0x2DB866, SOLEIL, 0xF45FAE, 0xFF8A1F};
 			if (!jeu || m->phase == CO_REPOND) { for (int k = 0; k < 4; k++) if (!jeu || k == m->demande) { Mtx_Identity(&q); Mtx_Translate(&q, jeu ? 0 : (k - 1.5f) * 2.1f, jeu ? .1f : 0, 0, true); Mtx_RotateY(&q, sinf(temps * 1.6f + k) * .5f, true); float e = jeu ? 1.25f : .75f; Mtx_Scale(&q, e, e, e); rMaille(&mForme[k], &q, jeu ? 0xFFFFFF : C[k], 1, .02f); } return; }
@@ -242,10 +251,12 @@ void scDessine(float iod) {
 		case SC_PODIUM: q = pose(0, 0, 0, 0, 1); rMaille(&mScene, &q, 0xF0483E, 1, 0); rMaille(&mBord, &q, 0xFFFFFF, 1, .03f); rMaille(&mPodium, &q, 0xFFFFFF, 1, .025f); break;
 	}
 	for (int i = 0; i < nPi; i++) if (pi[i].vu) dessinePion(&pi[i], i, !direct());
+	if (scene == SC_PLATEAU && jeu && m->id == MG_BOMBE && m->porteur >= 0 && pi[m->porteur].vu) { static float bx, by; Pion *p = &pi[m->porteur]; bx += (p->x - bx) * .22f; by += (p->y + 1.75f - by) * .22f; float e = 1.15f + .16f * sinf(temps * (6 + m->chaleur * 9)); q = pose(bx, by + fabsf(p->x - bx) * .25f, .1f, sinf(temps * 2) * .5f, e); rMaille(&mPatate, &q, m->chaleur == 2 && fmodf(temps, .24f) < .12f ? 0xFF7A6A : 0xFFFFFF, 1, .03f); }
+	if (scene == SC_PLATEAU && jeu && m->id == MG_BOMBE && m->victime >= 0 && pi[m->victime].vu) { float f = borne((m->t - m->depart) / 700.f, 0, 1); if (f < 1) feu(pi[m->victime].x, pi[m->victime].y + 1.2f, .3f, .3f + f * 1.6f, 0xFF8A1F, 1 - f); }
 }
 
 // ───────────── Textes de l'écran du haut ─────────────
-static void bandeau(const char *t, uint32_t c) { float l = largeur(15, t) + 26; arrondi(200 - l / 2, 7, l, 24, 12, ENCRE); arrondi(200 - l / 2 + 2, 9, l - 4, 20, 10, c); texte(200, 10.5f, 15, BLANC, 1, "%s", t); }
+void bandeau(const char *t, uint32_t c) { float l = largeur(15, t) + 26; arrondi(200 - l / 2, 7, l, 24, 12, ENCRE); arrondi(200 - l / 2 + 2, 9, l - 4, 20, 10, c); texte(200, 10.5f, 15, BLANC, 1, "%s", t); }
 static void pastilles(void) {                // une pastille par joueur, avec son score
 	const Mini *m = &P.m; int nb = 0, k = 0; for (int i = 0; i < P.n; i++) nb += P.participe[i]; if (!nb) return; float l = fminf(96, 392.f / nb), x = 200 - l * nb / 2; int h = partieHumain(&P);
 	for (int i = 0; i < P.n; i++) if (P.participe[i]) {
@@ -257,7 +268,7 @@ static void pastilles(void) {                // une pastille par joueur, avec so
 			case MG_LABYRINTHE: if (m->arrive[i]) secondes(b, 24, m->arrive[i]); else snprintf(b, 24, "%d cases", s); break;
 			case MG_COUPDOEIL: case MG_VAETVIENT: if (m->phase == CO_REPOND && m->joue[i]) snprintf(b, 24, m->choix[i] >= 0 ? "Prêt" : "..."); else if (m->phase == CO_REVELE && m->joue[i]) { if (m->choix[i] < 0) snprintf(b, 24, "Rien"); else snprintf(b, 24, "%d", m->choix[i]); } else snprintf(b, 24, "%d pt%s", s, s > 1 ? "s" : ""); break;
 			case MG_LIANE: case MG_PHOTO: case MG_RESSORT: { const char *u = m->id == MG_RESSORT ? " cm" : ""; if (m->phase == TR_RESULTAT && m->joue[i]) { if (m->essai[i]) snprintf(b, 24, "%d%s", m->essai[i], u); else snprintf(b, 24, m->id == MG_LIANE ? "Plouf !" : "Raté"); } else if (m->phase == TR_COURSE && m->joue[i]) snprintf(b, 24, m->appui[i] >= 0 ? m->id == MG_PHOTO ? "Clic !" : "Hop !" : "..."); else if (s) snprintf(b, 24, "%d%s", s, u); break; }
-			default: snprintf(b, 24, "%d", s); }
+			default: if (m->id > MG_CADEAUX) pastille2(i, b, 24); else snprintf(b, 24, "%d", s); }
 		arrondi(a + 1, 213, l - 2, 25, 10, ENCRE); arrondi(a + 2.5f, 214.5f, l - 5, 22, 9, i == h ? SOLEIL : BLANC); tete(a + 13, 226, 7.5f, &P.j[i].av, false);
 		float px = 14, w = largeur(px, b); if (w > l - 27) px *= (l - 27) / w; uint32_t c = ENCRE; if (m->t - m->flashA[i] < 700 && m->flashA[i]) c = m->flash[i] < 0 ? 0xC8281E : 0x16803F; if (P.etape != ET_JEU) snprintf(b, 24, "%s", ""); if (m->id == MG_ESCALIER && m->phase == ESC_REVELE) c = m->coince[i] ? 0xC8281E : 0x16803F; texte(a + 23 + (l - 26) / 2, 225.5f - px * .56f, px, c, 1, "%s", b); }
 }
@@ -300,7 +311,10 @@ void scPar_dessus(void) {
 				case MG_RESSORT: snprintf(b, sizeof b, "Saut %d sur 3   Tout en haut du rebond !", m->tour); bandeau(b, COUL_MINI[m->id]); break;
 				case MG_CADEAUX: snprintf(b, sizeof b, "Empile les cadeaux !   %d", (int)((reste(m->fin, m->t) + 999) / 1000)); bandeau(b, COUL_MINI[m->id]); break;
 				case MG_PHOTO: if (h >= 0 && m->appui[h] >= 0 && m->phase != TR_PRET) { float f = (m->t - m->depart - m->appui[h]) / 350.f; if (f < 1) rect(0, 0, 400, 240, BLANC, 255 * (1 - borne(f, 0, 1))); if (m->phase == TR_RESULTAT) { rect(80, 34, 240, 8, BLANC, 255); rect(80, 34, 8, 172, BLANC, 255); rect(312, 34, 8, 172, BLANC, 255); rect(80, 190, 240, 20, BLANC, 255); } } snprintf(b, sizeof b, m->phase == TR_RESULTAT && h >= 0 ? "Ta photo" : "Photo %d sur 3   Guette LE sourire !", m->tour); bandeau(b, COUL_MINI[m->id]); break;
+				default: haut2(h); break;
 			}
+			if (m->id == MG_TRESOR && m->phase != J_APRES) for (int k = 0; k < 5; k++) { snprintf(b, sizeof b, "%d", m->suite[k]); titre(200 + (k - 2) * 69, 150, 30, SOLEIL, 1, "%s", b); }
+			if (m->id == MG_VISAGE && m->phase != J_AVANT) for (int k = 0; k < 12; k++) { float X = 200 + (k % 6 - 2.5f) * 53.5f, Y = k < 6 ? 110 : 185; arrondi(X - 13, Y, 26, 18, 6, m->phase == J_APRES && k == m->reponse ? SOLEIL : BLANC); texte(X, Y + 1, 14, ENCRE, 1, "%d", k + 1); }
 			pastilles(); break;
 		case ET_RESULTATS: titre(200, 8, 28, SOLEIL, 1, "%s", FICHES[m->id].nom); break;
 		case ET_PODIUM: { confettis(); int g = 0, qui = 0; for (int i = 0; i < P.n; i++) if (P.gagnant[i]) { g++; qui = i; } if (g == 1) titre(200, 8, 32, SOLEIL, 1, "%s gagne !", P.j[qui].nom); else titre(200, 8, 32, SOLEIL, 1, "Égalité !"); break; }

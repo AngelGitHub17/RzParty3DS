@@ -10,11 +10,11 @@ Ecran ecran = A_TITRE; int fiche = -1; Avatar avEdit; bool pause_, demo;
 static int page; static int profilEdit = -1, onglet; static char nomEdit[NOM_MAX * 4]; static uint32_t alea = 1; static Ecran versEcran = A_SALON; static int saisie;
 static const uint32_t ENCRES[5] = {0xF0483E, 0x2F7BEF, 0x2DB866, 0xF2B705, 0x9257E8};
 
-static void fond(void) {
+void fond(void) {
 	C2D_DrawRectangle(0, 0, .5f, 320, 240, c2(0x9AD6FB, 255), c2(0x9AD6FB, 255), c2(CIEL, 255), c2(CIEL, 255));
 	for (int i = 0; i < 3; i++) { float x = fmodf(i * 150 + temps * 5, 420) - 60, y = 30 + i * 84; ovale(x, y, .5f, 90, 26, c2(BLANC, 90)); ovale(x + 20, y - 13, .5f, 46, 34, c2(BLANC, 90)); }
 }
-static void entete(const char *t) { rect(0, 0, 320, 27, ENCRE, 255); texte(160, 4, 17, BLANC, 1, "%s", t); }
+void entete(const char *t) { rect(0, 0, 320, 27, ENCRE, 255); texte(160, 4, 17, BLANC, 1, "%s", t); }
 static bool retour(void) { bool r = bouton(4, 2, 62, 25, "Retour", 13, BLANC, B_MUET) || (E.bas & KEY_B); if (r) son(S_RETOUR, .7f, 1); return r; }
 
 // ───────────── Menus ─────────────
@@ -98,17 +98,18 @@ static void editBas(void) {
 		if (versEcran != A_SALON) { J.moi = profilEdit; jetonsEcrit(); } else if (neuf) partieAjoute(&P, nomEdit, avEdit, false, 0, profilEdit); else for (int i = 0; i < P.n; i++) if (P.j[i].profil == profilEdit) { P.j[i].av = avEdit; snprintf(P.j[i].nom, sizeof P.j[i].nom, "%s", nomEdit); }
 		ecran = versEcran; if (ecran == A_SANSFIL) sfCherche(); }
 }
-static void tournePage(void) { char b[24]; snprintf(b, 24, "Page %d sur 2", page + 1); if (bouton(110, 202, 100, 34, b, 14, SOLEIL, 0) || (E.bas & (KEY_L | KEY_R))) { page ^= 1; son(S_GLISSE, .6f, 1); } }
+#define PAGES ((NB_MG + 7) / 8)
+static void tournePage(void) { char b[24]; page %= PAGES; snprintf(b, 24, "Page %d sur %d", page + 1, PAGES); if (bouton(110, 202, 100, 34, b, 14, SOLEIL, 0) || (E.bas & (KEY_L | KEY_R))) { page = (page + ((E.bas & KEY_L) ? PAGES - 1 : 1)) % PAGES; son(S_GLISSE, .6f, 1); } }
 static void minisBas(void) {
 	fond(); entete("Mini-jeux de la partie"); if (retour()) { int c = 0; for (int i = 0; i < NB_MG; i++) c += P.choisis[i]; if (!c) memset(P.choisis, 1, sizeof P.choisis); if (!P.enLigne) copieReglages(false); ecran = P.enLigne ? A_LIGNE : P.reseau ? A_SANSFIL : A_SALON; return; }
-	for (int k = 0; k < 8; k++) { int i = page * 8 + k; float x = 6 + (k % 2) * 156, y = 34 + (k / 2) * 41; bool c = P.choisis[i]; if (bouton(x, y, 152, 38, "", 14, c ? COUL_MINI[i] : BLANC, 0)) { P.choisis[i] ^= 1; if (P.enLigne) change(); }
+	for (int k = 0; k < 8; k++) { int i = page * 8 + k; if (i >= NB_MG) break; float x = 6 + (k % 2) * 156, y = 34 + (k / 2) * 41; bool c = P.choisis[i]; if (bouton(x, y, 152, 38, "", 14, c ? COUL_MINI[i] : BLANC, 0)) { P.choisis[i] ^= 1; if (P.enLigne) change(); }
 		disque2(x + 18, y + 17, .5f, 10, c2(c ? BLANC : 0xD6E6F5, 255)); if (c) coche(x + 18, y + 17, 9, VERT); float px = 14.5f, w = largeur(px, FICHES[i].nom); if (w > 114) px *= 114 / w; texte(x + 34, y + 17 - px * .56f, px, c ? BLANC : DOUX, 0, "%s", FICHES[i].nom); }
 	if (bouton(6, 202, 100, 34, "Tout cocher", 14, BLANC, 0)) { memset(P.choisis, 1, sizeof P.choisis); if (P.enLigne) change(); }
 	tournePage(); if (bouton(214, 202, 100, 34, "Tout décocher", 14, BLANC, P.enLigne ? B_MORT : 0)) memset(P.choisis, 0, sizeof P.choisis);
 }
 static void recordsBas(void) {
 	fond(); entete("Records de la console"); if (retour()) { ecran = A_TITRE; return; }
-	for (int k = 0; k < 8; k++) { int i = page * 8 + k; float y = 31 + k * 21; char b[24]; recordTexte(i, S.r[i].v, b, 24); arrondi(6, y, 308, 19, 7, BLANC); arrondi(6, y, 8, 19, 4, COUL_MINI[i]); texte(20, y + 1.5f, 14, ENCRE, 0, "%s", FICHES[i].nom); texte(306, y + 1.5f, 14, S.r[i].v ? 0x16803F : DOUX, 2, "%s", b); if (S.r[i].v) texte(222, y + 3, 12, DOUX, 2, "%s", S.r[i].nom); }
+	for (int k = 0; k < 8; k++) { int i = page * 8 + k; if (i >= NB_MG) break; float y = 31 + k * 21; char b[24]; recordTexte(i, S.r[i].v, b, 24); arrondi(6, y, 308, 19, 7, BLANC); arrondi(6, y, 8, 19, 4, COUL_MINI[i]); texte(20, y + 1.5f, 14, ENCRE, 0, "%s", FICHES[i].nom); texte(306, y + 1.5f, 14, S.r[i].v ? 0x16803F : DOUX, 2, "%s", b); if (S.r[i].v) texte(222, y + 3, 12, DOUX, 2, "%s", S.r[i].nom); }
 	tournePage();
 }
 
@@ -191,10 +192,10 @@ static void ligneSuit(void) {                  // l'écran suit ce que dit le se
 static void bandeauInfo(void) { if (LG.info[0] && (uint32_t)osGetTime() - LG.infoA < 3500 && (P.enLigne || ecran == A_LIGNE)) { float l = fminf(312, largeur(14, LG.info) + 24), px = 14, w = largeur(14, LG.info); if (w > 292) px *= 292 / w; arrondi(160 - l / 2, 30, l, 26, 10, ENCRE); texte(160, 43 - px * .56f, px, BLANC, 1, "%s", LG.info); } }
 
 // ───────────── Partie ─────────────
-static void joue(int h, int v) { if (P.reseau) partageJoue(&G, v); else if (P.enLigne) ligneJoue(v); else partieJoue(&P, h, v); }
-static void barre(uint32_t r, uint32_t total, uint32_t c) { arrondi(8, 6, 304, 10, 5, BLANC); float l = 304 * borne((float)r / total, 0, 1); if (l > 10) arrondi(8, 6, l, 10, 5, r < 5000 ? ROUGE : c); }
-static bool grosBouton(const char *t, uint32_t c, bool actif) { bool e, r = zone(30, 60, 260, 130, B_RAPIDE | B_MUET | B_SANSFOC | (actif ? 0 : B_MORT), &e); e |= actif && (E.tenu & KEY_A); uint32_t f = actif ? c : melange(c, CIEL, .6f); arrondi(30, 70, 260, 130, 40, melange(f, ENCRE, .3f)); arrondi(30, e ? 67 : 60, 260, 130, 40, f); texte(160, (e ? 67 : 60) + 42, 42, BLANC, 1, "%s", t); return r || (actif && (E.bas & KEY_A)); }
-static void rienAFaire(const char *s) { texte(160, 104, 18, ENCRE, 1, "%s", s); }
+void joue(int h, int v) { if (P.reseau) partageJoue(&G, v); else if (P.enLigne) ligneJoue(v); else partieJoue(&P, h, v); }
+void barre(uint32_t r, uint32_t total, uint32_t c) { arrondi(8, 6, 304, 10, 5, BLANC); float l = 304 * borne((float)r / total, 0, 1); if (l > 10) arrondi(8, 6, l, 10, 5, r < 5000 ? ROUGE : c); }
+bool grosBouton(const char *t, uint32_t c, bool actif) { bool e, r = zone(30, 60, 260, 130, B_RAPIDE | B_MUET | B_SANSFOC | (actif ? 0 : B_MORT), &e); e |= actif && (E.tenu & KEY_A); uint32_t f = actif ? c : melange(c, CIEL, .6f); arrondi(30, 70, 260, 130, 40, melange(f, ENCRE, .3f)); arrondi(30, e ? 67 : 60, 260, 130, 40, f); texte(160, (e ? 67 : 60) + 42, 42, BLANC, 1, "%s", t); return r || (actif && (E.bas & KEY_A)); }
+void rienAFaire(const char *s) { texte(160, 104, 18, ENCRE, 1, "%s", s); }
 
 static char saisi[5]; static int serieTour = -1;
 static void jeuCalcul(int h) {
@@ -280,12 +281,15 @@ static void jeuBandits(int h) {
 		C2D_DrawRectSolid(x - 1, y + 90, .5f, 77, 11, c2(0x9A6542, 255)); }
 	if (m->flashA[h] && m->t - m->flashA[h] < 600) titre(160, 104 - (m->t - m->flashA[h]) * .04f, 34, m->flash[h] > 0 ? SOLEIL : 0xFF8A80, 1, m->flash[h] > 0 ? "+1" : "-3 : un habitant !");
 }
-static void jeuAppui(int h) {                 // Liane, Photo, Ressort
-	Mini *m = &P.m; bool ch = m->phase == TR_COURSE && m->appui[h] < 0; int id = m->id;
-	if (m->phase == TR_RESULTAT) { int e = m->essai[h]; titre(160, 82, 46, e ? SOLEIL : 0xFF8A80, 1, id == MG_LIANE ? (e ? "%d points" : "Plouf !") : id == MG_PHOTO ? (m->appui[h] < 0 ? "Pas de photo !" : "%d %%") : e ? "%d cm" : "Raté !", e);
-		texte(160, 148, 18, ENCRE, 1, id == MG_PHOTO ? "Total : %d" : id == MG_LIANE ? "Meilleur essai : %d" : "Meilleur saut : %d cm", m->total[h]); return; }
-	if (grosBouton(id == MG_LIANE ? "LÂCHER" : id == MG_PHOTO ? "CLIC !" : "SAUTER", COUL_MINI[id], ch)) joue(h, 0);
-	texte(160, 210, 14, DOUX, 1, "%s", m->phase == TR_PRET ? "Prépare-toi..." : !ch ? (id == MG_PHOTO ? "Photo prise !" : "C'est parti !") : id == MG_LIANE ? "Vers l'avant, à mi-hauteur" : id == MG_PHOTO ? "Attends le plus grand sourire" : "Tout en haut du rebond");
+static void jeuAppui(int h) {                 // Liane, Photo, Ressort, Feu d'artifice, Chamboule-tout, Pas comptés
+	Mini *m = &P.m; bool ch = m->phase == TR_COURSE && m->appui[h] < 0; int id = m->id; char b[40];
+	if (m->phase == TR_RESULTAT) { int e = m->essai[h], n = boitesTombees(m, m->appui[h]);
+		if (id == MG_PAS && m->appui[h] >= 0) { int d = (m->appui[h] * 10 + m->cible / 2) / m->cible; snprintf(b, sizeof b, "%d,%d pas", d / 10, d % 10); titre(160, 70, 44, SOLEIL, 1, "%s", b); texte(160, 124, 20, ENCRE, 1, "%d points", e); }
+		else titre(160, 82, id == MG_CHAMBOULE && n == 6 ? 34 : 46, e ? SOLEIL : 0xFF8A80, 1, id == MG_LIANE ? (e ? "%d points" : "Plouf !") : id == MG_PHOTO ? (m->appui[h] < 0 ? "Pas de photo !" : "%d %%") : id == MG_ARTIFICE ? (e ? "%d points" : "Pétard mouillé") : id == MG_PAS ? "Pas arrêté !" : id == MG_CHAMBOULE ? (n == 6 ? "Tout par terre !" : n > 1 ? "%d boîtes" : n ? "%d boîte" : "Raté !") : e ? "%d cm" : "Raté !", id == MG_CHAMBOULE ? n : e);
+		texte(160, 152, 18, ENCRE, 1, appuiSomme(id) ? "Total : %d" : id == MG_LIANE ? "Meilleur essai : %d" : "Meilleur saut : %d cm", m->total[h]); return; }
+	if (id == MG_PAS) { snprintf(b, sizeof b, "Arrête-toi à %d pas", m->demande); texte(160, 16, 24, ENCRE, 1, "%s", b); }
+	if (grosBouton(id == MG_LIANE ? "LÂCHER" : id == MG_PHOTO ? "CLIC !" : id == MG_ARTIFICE ? "ÉCLATE !" : id == MG_CHAMBOULE ? "LANCER" : id == MG_PAS ? "STOP" : "SAUTER", COUL_MINI[id], ch)) joue(h, 0);
+	texte(160, 210, 14, DOUX, 1, "%s", m->phase == TR_PRET ? "Prépare-toi..." : !ch ? (id == MG_PHOTO ? "Photo prise !" : id == MG_PAS ? "Arrêté !" : "C'est parti !") : id == MG_LIANE ? "Vers l'avant, à mi-hauteur" : id == MG_PHOTO ? "Attends le plus grand sourire" : id == MG_ARTIFICE ? "Tout en haut, juste avant qu'elle retombe" : id == MG_CHAMBOULE ? "Quand le viseur passe au milieu" : id == MG_PAS ? "Compte dans ta tête" : "Tout en haut du rebond");
 }
 static void jeuCadeaux(int h) {
 	Mini *m = &P.m; Tour *o = &m->tours[h]; barre(reste(m->fin, m->t), D_CADEAUX, COUL_MINI[MG_CADEAUX]); bool ch = !o->fini && m->t >= o->nait && m->t < m->fin;
@@ -296,7 +300,7 @@ static void jeuCadeaux(int h) {
 static void jeuBas(void) {
 	Mini *m = &P.m; int h = partieHumain(&P); fond();
 	if (h < 0 && distant()) { rienAFaire("Tu regardes la partie"); return; }
-	if (h < 0) { if (m->id == MG_ESCALIER && P.nHum) { jeuEscalier(-1); return; } rienAFaire("Les bots jouent entre eux"); if (bouton(60, 150, 200, 46, "Voir la fin", 20, VERT, 0)) partieFinRapide(&P); return; }
+	if (h < 0) { if (m->id == MG_ESCALIER && P.nHum) { jeuEscalier(-1); return; } if (ensemble(m->id) && P.nHum && bas2(-1)) return; rienAFaire("Les bots jouent entre eux"); if (bouton(60, 150, 200, 46, "Voir la fin", 20, VERT, 0)) partieFinRapide(&P); return; }
 	switch (m->id) {
 		case MG_DEGAINE: { uint8_t g = m->dGenre[h][m->tour - 1]; uint32_t c = m->phase == DEG_GO && !g ? VERT : g == DEG_FAUX || g == DEG_RATE ? ROUGE : g ? 0x2F7BEF : 0xFF9A3C; bool e, r = zone(0, 0, 320, 240, B_RAPIDE | B_MUET | B_SANSFOC, &e); arrondi(12, 20, 296, 204, 24, melange(c, ENCRE, .3f)); arrondi(12, 12, 296, 204, 24, c);
 			char b[24]; if (g == DEG_TEMPS) snprintf(b, 24, "%d ms", m->dMs[h][m->tour - 1]); texte(160, 78, 46, BLANC, 1, "%s", g == DEG_FAUX ? "Trop tôt !" : g == DEG_RATE ? "Trop tard !" : g ? b : m->phase == DEG_GO ? "APPUIE !" : "Attends..."); if (!g && m->phase == DEG_ATTENTE) texte(160, 140, 18, BLANC, 1, "N'appuie pas encore !"); if (g == DEG_FAUX) texte(160, 140, 18, BLANC, 1, "Deux secondes de pénalité");
@@ -316,6 +320,8 @@ static void jeuBas(void) {
 		case MG_BANDITS: jeuBandits(h); break;
 		case MG_LIANE: case MG_PHOTO: case MG_RESSORT: jeuAppui(h); break;
 		case MG_CADEAUX: jeuCadeaux(h); break;
+		case MG_ARTIFICE: case MG_CHAMBOULE: case MG_PAS: jeuAppui(h); break;
+		default: bas2(h); break;
 	}
 }
 static void etat(int i, float x, float y) { Joueur *j = &P.j[i]; if (P.regle == REGLE_VIES) { if (j->elimine) { texte(x, y - 8, 14, ROUGE, 2, "Éliminé"); return; } for (int k = 0; k < P.viesDepart; k++) coeur(x - 6 - k * 14, y, 4.6f, P.viesDepart - 1 - k < j->vies ? ROUGE : 0xC6D0DC); } else texte(x, y - 9, 16, ENCRE, 2, "%d / %d", j->score, P.cible); }
@@ -371,7 +377,8 @@ static void ambiance(void) {
 			for (int i = 0; i < P.n; i++) if (P.participe[i] && !P.j[i].bot && !demo && !P.enLigne && (!P.reseau || i == P.moi)) { int v = 0; if (m->id == MG_DEGAINE) { for (int k = 0; k < 3; k++) if (m->dGenre[i][k] == DEG_TEMPS && (!v || m->dMs[i][k] < v)) v = m->dMs[i][k]; } else if (m->id == MG_ESCALIER) v = P.place[i] == 0 ? S.r[MG_ESCALIER].v + 1 : 0; else v = m->score[i];
 				if (m->id == MG_CHRONO) v = m->essaiMin[i];
 				if (m->id == MG_LABYRINTHE) v = m->arrive[i];
-				if (v > 0 && (v < 5000 || m->id == MG_LABYRINTHE) && recordMieux(m->id, v, S.r[m->id].v)) { P.record[i] = true; S.r[m->id].v = v; snprintf(S.r[m->id].nom, sizeof S.r[0].nom, "%s", P.j[i].nom); } } if (!P.enLigne) sauveEcrit(); }
+				if (m->id > MG_CADEAUX) v = m->id == MG_BOMBE ? (P.place[i] == 0 ? S.r[MG_BOMBE].v + 1 : 0) : m->id == MG_GLACES || m->id == MG_MOUTON || m->id == MG_OMBRES ? m->score[i] : m->rec[i];
+				if (v > 0 && (v < 5000 || m->id == MG_LABYRINTHE || m->id > MG_CADEAUX) && recordMieux(m->id, v, S.r[m->id].v)) { P.record[i] = true; S.r[m->id].v = v; snprintf(S.r[m->id].nom, sizeof S.r[0].nom, "%s", P.j[i].nom); } } if (!P.enLigne) sauveEcrit(); }
 		if (P.etape == ET_PODIUM) { son(S_BRAVO, 1, 1); if (!demo && !P.enLigne) { for (int i = 0; i < P.n; i++) if (P.gagnant[i] && !P.j[i].bot && P.j[i].profil >= 0 && P.j[i].profil < S.nProfils) S.p[P.j[i].profil].victoires++; sauveEcrit(); } }
 		}
 	if (P.etape == ET_DECOMPTE) { int s = (reste(P.finEtape, P.t) + 999) / 1000; if (s != vdec) { vdec = s; son(S_BIP, .7f, 1); } return; }
@@ -384,7 +391,10 @@ static void ambiance(void) {
 		if (minuteur(m->id) && m->id != MG_CHRONO && vph == TR_COURSE) { son(S_BIP, .8f, 1.5f); vs = 0; }
 		if (m->id == MG_ESCALIER && vph == ESC_REVELE) son(h >= 0 && m->coince[h] ? S_BLOQUE : S_MARCHE, .9f, 1); }
 	if (m->id == MG_TREMPLIN && m->phase == TR_COURSE && h >= 0 && vs == 0 && (m->appui[h] >= 0 || (int)(m->t - m->depart) > m->cible)) { vs = 1; son(m->appui[h] >= 0 && m->appui[h] <= m->cible ? S_SAUT : S_CHUTE, .9f, 1); }
-	if ((m->id == MG_LIANE || m->id == MG_PHOTO || m->id == MG_RESSORT) && m->phase == TR_COURSE && h >= 0 && vs == 0 && m->appui[h] >= 0) { vs = 1; son(m->id == MG_PHOTO ? S_DECLIC : S_SAUT, .9f, 1); }
+	if ((m->id == MG_LIANE || m->id == MG_PHOTO || m->id == MG_RESSORT || appuiSomme(m->id)) && m->phase == TR_COURSE && h >= 0 && vs == 0 && m->appui[h] >= 0) { vs = 1; son(m->id == MG_PHOTO ? S_DECLIC : m->id == MG_ARTIFICE ? S_BRAVO : m->id == MG_PAS ? S_TIC : S_SAUT, .9f, m->id == MG_ARTIFICE ? 1.6f : 1); }
+	if (m->id == MG_PAS && m->phase == TR_COURSE) { int e = (m->t - m->depart) / m->cible; if (e != vech && e <= 5 && (h < 0 || m->appui[h] < 0)) { vech = e; if (e) son(S_PAS, .9f, .9f + e % 2 * .15f); } }
+	if (m->id == MG_ZAPPEUR && m->mouv != vech) { if (m->mouv >= 0) son(S_GLISSE, .4f, 1.2f); vech = m->mouv; }
+	if (m->id == MG_BOMBE && m->phase == J_JEU) { int e = m->t / (m->chaleur == 2 ? 180 : m->chaleur ? 380 : 700); if (e != vech) { vech = e; son(S_TIC, .6f, 1 + m->chaleur * .15f); } }
 	if (m->id == MG_VAETVIENT && m->mouv != vech) { if (m->mouv) son(S_PAS, .6f, m->sort ? .85f : 1.15f); vech = m->mouv; }
 	if (m->id == MG_CHRONO && m->phase == CH_COURSE) { int s = (m->t - m->depart) / 1000; if (s != vs && s <= 3) { vs = s; son(S_TIC, .7f, 1); } }
 	if (m->id == MG_GOBELETS && m->phase == GOB_MELANGE) { int e = (m->t - m->depart) / m->msEch; if (e != vech && e < m->nEch) { vech = e; son(S_GLISSE, .7f, .9f + e % 3 * .1f); } }
