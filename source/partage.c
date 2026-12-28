@@ -4,7 +4,7 @@
 #include <string.h>
 #define ABSENT 9000                     // sans nouvelle d'une console aussi longtemps, un bot joue à sa place ; elle la reprend en revenant
 enum { T_ETAT = 0xA1, T_INVITE, T_ADIEU };
-enum { A_JOUE, A_PRET };
+enum { A_JOUE, A_PRET, A_TABLE };
 typedef struct { uint8_t type, proto; uint16_t seq; uint8_t part, nPar; uint16_t taille; } Tete;
 typedef struct { uint16_t fait[NOEUDS]; uint8_t noeuds[MAXJ], enPartie, complet; } Suivi;
 typedef struct { Suivi s; Partie p; } Etat;
@@ -44,7 +44,7 @@ static void enleve(Partage *g, int i) { partieRetire(g->P, i); for (int k = i; k
 static void envoieEtat(Partage *g) {
 	static Etat e; static uint8_t z[8 * PAQUET]; Partie *p = &e.p; Mini *m = &p->m;
 	memset(&e, 0, sizeof e); memcpy(e.s.fait, g->fait, sizeof g->fait); memcpy(e.s.noeuds, g->noeuds, sizeof g->noeuds); e.s.enPartie = g->enPartie; *p = *g->P;
-	p->alea = 0; memset(m->botA, 0, sizeof m->botA); memset(m->botV, 0, sizeof m->botV); for (int i = 0; i < MAXTAUPES; i++) memset(m->taupes[i].tape, 0, sizeof m->taupes[i].tape);
+	p->alea = 0; memset(p->tb.botA, 0, sizeof p->tb.botA); memset(p->tb.botV, 0, sizeof p->tb.botV); memset(m->botA, 0, sizeof m->botA); memset(m->botV, 0, sizeof m->botV); for (int i = 0; i < MAXTAUPES; i++) memset(m->taupes[i].tape, 0, sizeof m->taupes[i].tape);
 	int n = serre((uint8_t *)&e, sizeof e, z, sizeof z); if (n < 0) return;
 	uint8_t b[PAQUET]; int util = PAQUET - sizeof(Tete), nPar = (n + util - 1) / util; g->seq++;
 	for (int k = 0; k < nPar; k++) { int l = n - k * util; if (l > util) l = util; Tete t = {T_ETAT, PROTO, g->seq, k, nPar, l}; memcpy(b, &t, sizeof t); memcpy(b + sizeof t, z + k * util, l); g->envoie(TOUS, b, sizeof t + l); }
@@ -62,6 +62,7 @@ static void recoitInvite(Partage *g, int de, const Msg *q, int n) {
 	revient(g, i); Mini *m = &P->m;
 	for (int k = 0; k < q->nb; k++) { const Act *a = &q->a[k]; if ((uint16_t)(g->fait[de] + 1) != a->num) continue;
 		g->fait[de] = a->num; g->presse = true; if (!g->enPartie || a->manche != (uint8_t)P->manche) continue;
+		if (a->genre == A_TABLE) { if (P->etape == ET_TABLE && a->tour == (uint8_t)P->tb.pas) tableJoue(P, i, a->v); continue; }
 		if (a->genre == A_PRET) partiePret(P, i);
 		else if (a->tour == (uint8_t)m->tour && a->index == (uint8_t)m->index[i]) partieJoueA(P, i, a->v, a->t); }
 }
@@ -77,7 +78,7 @@ void partageSalon(Partage *g) { g->enPartie = false; g->presse = true; }
 static void rejoue(Partage *g) {              // mes actions que l'hôte n'a pas encore vues s'appliquent tout de suite chez moi
 	Partie *P = g->P; int h = P->moi; if (h < 0) return; Mini *m = &P->m; partieVue(P);
 	for (int k = 0; k < g->nFile; k++) { Act *a = &g->file[k]; if (a->manche != (uint8_t)P->manche) continue;
-		if (a->genre == A_PRET) P->pret[h] = true; else if (a->tour == (uint8_t)m->tour && a->index == (uint8_t)m->index[h]) { partieJoueA(P, h, a->v, a->t); partieVue(P); } }
+		if (a->genre == A_TABLE) continue; if (a->genre == A_PRET) P->pret[h] = true; else if (a->tour == (uint8_t)m->tour && a->index == (uint8_t)m->index[h]) { partieJoueA(P, h, a->v, a->t); partieVue(P); } }
 }
 static void horloge(Partage *g) {
 	Partie *P = g->P; int32_t d = (int32_t)(g->ms + g->dec - P->t); if (d <= 0) return;
@@ -91,7 +92,7 @@ static void recoitEtat(Partage *g, const uint8_t *d, int n) {
 	memcpy(g->tampon + t.part * util, d + sizeof t, t.taille); g->recus |= 1 << t.part; if (t.part == t.nPar - 1) g->fin = t.part * util + t.taille;
 	if (g->recus != (1 << t.nPar) - 1) return;
 	static Etat e; g->nPar = 0; if (desserre(g->tampon, g->fin, (uint8_t *)&e, sizeof e) != (int)sizeof e) return;
-	Partie *P = g->P; if (e.p.n < 0 || e.p.n > MAXJ || (unsigned)e.p.m.id >= NB_MG) return;
+	Partie *P = g->P; if (e.p.n < 0 || e.p.n > MAXJ || (unsigned)e.p.m.id >= NB_MG || (unsigned)e.p.mode >= NB_MODES) return;
 	bool neuf = !g->recu || e.p.manche != P->manche || e.s.enPartie != g->enPartie; g->recu = true; g->seq = t.seq; g->vu[1] = g->ms; g->enPartie = e.s.enPartie; memcpy(g->noeuds, e.s.noeuds, sizeof g->noeuds);
 	uint16_t fait = e.s.fait[g->noeud]; int k = 0; while (k < g->nFile && (int16_t)(g->file[k].num - fait) <= 0) k++;
 	g->nFile -= k; memmove(g->file, g->file + k, g->nFile * sizeof(Act));
@@ -106,12 +107,13 @@ static void envoieInvite(Partage *g) {
 }
 static void ajoute(Partage *g, int genre, int v, int t) {
 	if (g->nFile >= FILE_ACT) return;
-	Partie *P = g->P; g->file[g->nFile++] = (Act){++g->numero, genre, P->manche, P->m.tour, P->moi >= 0 ? P->m.index[P->moi] : 0, v, t}; g->presse = true;
+	Partie *P = g->P; g->file[g->nFile++] = (Act){++g->numero, genre, P->manche, genre == A_TABLE ? P->tb.pas : P->m.tour, P->moi >= 0 ? P->m.index[P->moi] : 0, v, t}; g->presse = true;
 }
 
 // ───────────── Commun ─────────────
 void partageJoue(Partage *g, int v) {
-	Partie *P = g->P; Mini *m = &P->m; int h = P->moi; if (h < 0 || P->etape != ET_JEU || !m->joue[h]) return;
+	Partie *P = g->P; Mini *m = &P->m; int h = P->moi; if (h >= 0 && P->etape == ET_TABLE) { if (g->hote) { tableJoue(P, h, v); g->presse = true; } else { for (int k = 0; k < g->nFile; k++) if (g->file[k].genre == A_TABLE && g->file[k].tour == (uint8_t)P->tb.pas && g->file[k].v == v) return; ajoute(g, A_TABLE, v, 0); } return; }
+	if (h < 0 || P->etape != ET_JEU || !m->joue[h]) return;
 	if (g->hote) { partieJoue(P, h, v); partieVue(P); g->presse = true; return; }
 	int t = m->id == MG_DEGAINE ? (m->phase == DEG_GO ? (int)(g->ms - g->goVu) : -1) : minuteur(m->id) ? (int)(m->t - m->depart) : m->id == MG_CADEAUX ? (int)(m->t - m->tours[h].nait) : (int)m->t;
 	if (m->id == MG_CADEAUX && t < 0) return;
@@ -135,7 +137,7 @@ void partageMaj(Partage *g, uint32_t dt) {
 	Partie *P = g->P; Mini *m = &P->m; g->ms += dt; uint32_t age = g->ms - g->dernierEnvoi;
 	if (!g->hote) { if (g->recu) horloge(g); if ((g->presse && age >= 15) || age >= (g->nFile ? 45 : 400)) envoieInvite(g); return; }
 	for (int i = P->n - 1; i >= 0; i--) if (g->noeuds[i] > 1 && g->ms - g->vu[g->noeuds[i]] > ABSENT && !P->j[i].bot && g->enPartie) { partieDevientBot(P, i); g->presse = true; }
-	partieVue(P); uint32_t s = P->etape | m->phase << 4 | m->tour << 8 | P->manche << 14 | (m->taupeId & 63) << 24 | (uint32_t)(m->mouv & 3) << 30; if (s != g->signe) { g->signe = s; g->presse = true; }
+	partieVue(P); uint32_t s = P->etape == ET_TABLE ? 0x80000000u | P->tb.pas << 8 | P->tb.chaleur : P->etape | m->phase << 4 | m->tour << 8 | P->manche << 14 | (m->taupeId & 63) << 24 | (uint32_t)(m->mouv & 3) << 30; if (s != g->signe) { g->signe = s; g->presse = true; }
 	if ((g->presse && age >= 25) || age >= (g->enPartie ? P->etape == ET_JEU ? 80 : 160 : 250)) envoieEtat(g);
 }
 uint32_t partageSilence(const Partage *g) { return g->ms - g->vu[1]; }

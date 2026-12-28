@@ -79,7 +79,7 @@ Avatar avatarHasard(uint32_t *g) {
 Talent talent(const Partie *P, int i) {
 	static const float D[3][2] = {{.7f, .75f}, {1, .88f}, {1.35f, .96f}};
 	static const float T[NB_PERSOS][3] = {{1, 1, .1f}, {1.25f, .85f, .2f}, {.75f, 1.12f, .05f}, {1, .9f, .6f}};
-	const float *d = D[P->diff], *t = T[P->j[i].perso];
+	const float *d = D[P->niveau], *t = T[P->j[i].perso];
 	return (Talent){d[0] * t[0], fminf(.99f, d[1] * t[1]), t[2]};
 }
 #define ALEA (&P->alea)
@@ -558,7 +558,7 @@ void partieJoueA(Partie *P, int i, int v, int mesure) {
 	if (t - t2 > 1500) t2 = t - 1500 > t ? 0 : t - 1500;        // on ne remonte pas plus loin : au pire, un très mauvais signal
 	m->t = t2; partieJoue(P, i, v); m->t = t;
 }
-static void etape(Partie *P, Etape e, uint32_t dans) { P->etape = e; P->finEtape = dans ? P->t + dans : 0; }
+void partieEtape(Partie *P, Etape e, uint32_t dans) { P->etape = e; P->finEtape = dans ? P->t + dans : 0; }
 static bool devant(const Mini *m, int a, int b) { return m->pts[a] != m->pts[b] ? m->pts[a] > m->pts[b] : m->pts[a] && m->dep[a] < m->dep[b]; }
 
 void partieRangs(Partie *P) {
@@ -566,7 +566,7 @@ void partieRangs(Partie *P) {
 		for (int k = 0; k < P->n; k++) if (k != i) r += (P->gagnant[k] && !P->gagnant[i]) || (P->gagnant[k] == P->gagnant[i] && !P->gagnant[i] && P->j[k].score > P->j[i].score);
 		P->rang[i] = r; }
 }
-static void podium(Partie *P) { partieRangs(P); etape(P, ET_PODIUM, 0); }
+void partiePodium(Partie *P) { int g = 0; for (int i = 0; i < P->n; i++) g += P->gagnant[i]; if (!g) memset(P->gagnant, 1, P->n); partieRangs(P); partieEtape(P, ET_PODIUM, 0); }
 static bool fin(Partie *P) {
 	int vivants = 0, mieux = 0; for (int i = 0; i < P->n; i++) if (enVie(P, i)) { vivants++; if (P->j[i].score > mieux) mieux = P->j[i].score; }
 	memset(P->gagnant, 0, sizeof P->gagnant);
@@ -579,16 +579,16 @@ static bool fin(Partie *P) {
 	}
 	return true;
 }
-static void manche(Partie *P) {
-	if (fin(P)) { podium(P); return; }
+void partieMini(Partie *P, uint32_t qui, int id) {
 	int l[NB_MG], n = 0, tous = 0;
 	for (int i = 0; i < NB_MG; i++) tous += P->choisis[i];
 	for (int i = 0; i < NB_MG; i++) if ((!tous || P->choisis[i]) && (i != P->dernierMini || tous == 1)) l[n++] = i;
-	P->manche++; memset(&P->m, 0, sizeof P->m); P->m.id = P->dernierMini = l[entier(ALEA, 0, n - 1)];
+	P->manche++; memset(&P->m, 0, sizeof P->m); P->m.id = P->dernierMini = id >= 0 ? id : l[entier(ALEA, 0, n - 1)];
 	P->nHum = P->passe = 0;
-	for (int i = 0; i < MAXJ; i++) { P->participe[i] = enVie(P, i); P->gain[i] = 0; P->sorti[i] = false; P->place[i] = -1; P->record[i] = P->pret[i] = false; if (P->participe[i] && !P->j[i].bot) P->humains[P->nHum++] = i; }
-	etape(P, ET_REGLES, P->reseau ? 25000 : P->nHum ? 0 : 5000);
+	for (int i = 0; i < MAXJ; i++) { P->participe[i] = i < P->n && (qui >> i & 1); P->gain[i] = 0; P->sorti[i] = false; P->place[i] = -1; P->record[i] = P->pret[i] = false; if (P->participe[i] && !P->j[i].bot) P->humains[P->nHum++] = i; }
+	partieEtape(P, ET_REGLES, P->reseau ? 25000 : P->nHum ? 0 : 5000);
 }
+static void manche(Partie *P) { if (fin(P)) { partiePodium(P); return; } uint32_t q = 0; for (int i = 0; i < P->n; i++) q |= (uint32_t)enVie(P, i) << i; partieMini(P, q, -1); }
 static void resultats(Partie *P) {
 	int der = 0; Mini *m = &P->m;
 	for (int i = 0; i < P->n; i++) if (P->participe[i]) {
@@ -596,20 +596,21 @@ static void resultats(Partie *P) {
 		for (int k = 0; k < P->n; k++) if (P->participe[k] && devant(m, k, i)) { bool vu = false; for (int z = 0; z < k; z++) vu |= P->participe[z] && devant(m, z, i) && !devant(m, z, k) && !devant(m, k, z); if (!vu) pl++; avant++; }
 		P->place[i] = pl; if (pl > der) der = pl; (void)avant;
 	}
-	for (int i = 0; i < P->n; i++) if (P->participe[i]) {
+	if (P->mode != MO_SURVIE) tableResultat(P);
+	else for (int i = 0; i < P->n; i++) if (P->participe[i]) {
 		if (P->regle == REGLE_VIES) { if (der > 0 && P->place[i] == der) { P->gain[i] = -1; if (--P->j[i].vies <= 0) { P->j[i].elimine = P->sorti[i] = true; P->j[i].score = P->manche; } } }
 		else { P->gain[i] = P->place[i] == 0 ? 3 : P->place[i] == 1 ? 1 : 0; P->j[i].score += P->gain[i]; }
 	}
-	etape(P, ET_RESULTATS, P->reseau ? 7000 : P->nHum ? 0 : 5000);
+	partieEtape(P, ET_RESULTATS, P->reseau ? 7000 : P->nHum ? 0 : 5000);
 }
-static void joue(Partie *P) { etape(P, ET_JEU, 0); miniDemarre(P); }
-static void passage(Partie *P) { if (P->nHum > 1 && !ensemble(P->m.id) && !P->reseau) etape(P, ET_PASSE, 0); else etape(P, ET_DECOMPTE, D_DECOMPTE); }
+static void joue(Partie *P) { partieEtape(P, ET_JEU, 0); miniDemarre(P); }
+static void passage(Partie *P) { if (P->nHum > 1 && !ensemble(P->m.id) && !P->reseau) partieEtape(P, ET_PASSE, 0); else partieEtape(P, ET_DECOMPTE, D_DECOMPTE); }
 
 void partieSuite(Partie *P) {
 	switch (P->etape) {
 		case ET_REGLES: passage(P); break;
-		case ET_PASSE: etape(P, ET_DECOMPTE, D_DECOMPTE); break;
-		case ET_RESULTATS: manche(P); break;
+		case ET_PASSE: partieEtape(P, ET_DECOMPTE, D_DECOMPTE); break;
+		case ET_RESULTATS: if (P->mode != MO_SURVIE) tableSuite(P); else manche(P); break;
 		case ET_JEU: if (P->m.id == MG_ESCALIER && P->m.phase == ESC_CACHE) { P->m.phase = ESC_CHOIX; P->m.finPhase = P->m.t + 7000; } if (P->m.id == MG_TRESOR && P->m.variante) { P->m.variante = 0; P->m.finPhase = P->m.t + 11000; } break;
 		default: break;
 	}
@@ -618,13 +619,15 @@ void partieAvance(Partie *P, uint32_t dt) {
 	P->t += dt;
 	if (P->etape == ET_JEU) {
 		P->m.t += dt; miniTick(P); partieVue(P);
-		if (P->m.fini) { if (!P->reseau && P->nHum > 1 && !ensemble(P->m.id) && P->passe + 1 < P->nHum) { P->passe++; etape(P, ET_PASSE, 0); } else resultats(P); }
-	} else if (P->finEtape && P->t >= P->finEtape) {
+		if (P->m.fini) { if (!P->reseau && P->nHum > 1 && !ensemble(P->m.id) && P->passe + 1 < P->nHum) { P->passe++; partieEtape(P, ET_PASSE, 0); } else resultats(P); }
+	} else if (P->etape == ET_TABLE) tableTick(P);
+	else if (P->finEtape && P->t >= P->finEtape) {
 		if (P->etape == ET_DECOMPTE) joue(P); else partieSuite(P);
 	}
 }
 void partieFinRapide(Partie *P) { for (int k = 0; k < 4000000 && P->etape != ET_PODIUM && !partieHumainsEnVie(P); k++) partieAvance(P, 20); }
 int partieHumain(const Partie *P) {
+	if (P->etape == ET_TABLE) return tableHumain(P);
 	if (P->enLigne || P->reseau) return P->moi >= 0 && P->participe[P->moi] ? P->moi : -1;
 	if (!P->nHum) return -1;
 	if (ensemble(P->m.id)) return P->etape == ET_JEU ? (P->m.aQui >= 0 ? P->m.aQui : P->nHum == 1 ? P->humains[0] : -1) : P->humains[0];
@@ -652,7 +655,7 @@ int partieHumainsEnVie(const Partie *P) { int n = 0; for (int i = 0; i < P->n; i
 
 // ───────────── Salon ─────────────
 void partieReglages(Partie *P) {
-	memset(P, 0, sizeof *P); P->moi = -1; P->regle = REGLE_VIES; P->viesDepart = 3; P->cible = 10; P->diff = MOYEN; P->alea = 1; P->dernierMini = -1;
+	memset(P, 0, sizeof *P); P->moi = -1; P->regle = REGLE_VIES; P->viesDepart = 3; P->cible = 10; P->diff = P->niveau = MOYEN; P->alea = 1; P->dernierMini = -1;
 	for (int i = 0; i < NB_MG; i++) P->choisis[i] = true;
 }
 int partieAjoute(Partie *P, const char *nom, Avatar av, bool bot, int perso, int profil) {
@@ -673,5 +676,5 @@ void partieAjouteBot(Partie *P) {
 void partieLance(Partie *P, uint32_t graine) {
 	P->alea = graine; P->manche = 0; P->t = 0; P->dernierMini = -1;
 	for (int i = 0; i < P->n; i++) { P->j[i].vies = P->regle == REGLE_VIES ? P->viesDepart : 0; P->j[i].score = 0; P->j[i].elimine = false; }
-	manche(P);
+	P->niveau = P->diff; if (P->mode == MO_SURVIE) manche(P); else tableDebut(P);
 }
