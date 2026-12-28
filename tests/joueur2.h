@@ -4,7 +4,7 @@
 		case MG_CHAMBOULE: if (m->phase == CH_COURSE && t > 400 && fabsf(viseur(m, t) - m->f0) < .08f) JOUE(0); break;
 		case MG_PAS: if (m->phase == CH_COURSE && t >= m->cible * m->demande) JOUE(0); break;
 		case MG_AIGUILLAGES: if (m->phase == J_JEU && x < .02f) for (int s = 0; s < 8; s++) if (m->suite[s] == m->reponse) JOUE(s); break;
-		case MG_ALUNISSAGE: if (m->phase == J_JEU && !m->cou[h].fini) JOUE(m->cou[h].v > 1.2f + m->cou[h].x * .2f); break;
+		case MG_ALUNISSAGE: if (m->phase == J_JEU && !m->cou[h].fini) JOUE(m->cou[h].v > (m->cou[h].nAct & 1 ? .8f : 1.4f) + m->cou[h].x * .2f); break;
 		case MG_HAIES: if (m->phase == J_JEU) for (int q = 0; q < m->nHaies; q++) if (m->haies[q] > m->cou[h].x && m->haies[q] - m->cou[h].x < 1.6f && m->t >= m->depart + m->cou[h].airFin) JOUE(1); break;
 		case MG_BAGUETTE: if (m->phase == J_JEU && x < .02f) JOUE((int)(PARTS[m->demande].v * 1000)); break;
 		case MG_BALLONS: for (int q = 0; q < MAXBAL; q++) if (m->bal[q].on && m->t > m->bal[q].de + 400 && m->t < m->bal[q].de + 4000 && m->bal[q].coul == m->demande && !m->tapee[h][m->bal[q].id]) JOUE(m->bal[q].id); break;

@@ -54,6 +54,10 @@ static void coursePas(Mini *m, Course *c) {               // un pas de 20 ms, to
 static void courseZero(const Mini *m, Course *c) { uint8_t n = c->nAct; uint16_t a[MAXACT]; memcpy(a, c->act, sizeof a); memset(c, 0, sizeof *c); c->nAct = n; memcpy(c->act, a, sizeof a); if (m->id == MG_ALUNISSAGE) { c->x = TOTAL_LUNE; c->v = 2; c->e = 16; } }
 static void courseVa(Mini *m, Course *c) { uint32_t t = m->t - m->depart, max = 32000; if (t > max) t = max; while (!c->fini && c->pas * PAS_MS < (int)t) coursePas(m, c); }
 static void courseAct(Mini *m, Course *c) { int a = (m->t - m->depart) / PAS_MS * PAS_MS; if (c->nAct >= MAXACT) return; if (c->nAct && a <= c->act[c->nAct - 1]) a = c->act[c->nAct - 1] + PAS_MS; c->act[c->nAct++] = a; if (a < c->pas * PAS_MS) courseZero(m, c); courseVa(m, c); }      // action arrivée en retard : on rejoue la course depuis le début
+// En ligne, on ne fait que rejouer les actions reçues
+void courseRecoit(Mini *m, int i, const uint16_t *a, int n) { Course *c = &m->cou[i]; if (n && n == c->nAct) return; bool tard = !n || n < c->nAct; for (int k = c->nAct; k < n; k++) tard |= a[k] < c->pas * PAS_MS; if (n) memcpy(c->act, a, n * sizeof *a); c->nAct = n; if (tard) courseZero(m, c); }
+void courseSuit(Mini *m, int i) { courseVa(m, &m->cou[i]); }
+void courseAjoute(Mini *m, int i) { courseAct(m, &m->cou[i]); }
 static int noteLune(const Course *c) { if (!c->fini || c->v > VITE) return 0; return (int)lroundf(50 + (VITE - fmaxf(0, c->v)) / VITE * 40 + c->e / 16 * 10); }
 static void lunePret(Partie *P) { Mini *m = &P->m; nouveauTour(m); phase(m, J_AVANT, 2500); TOUS2(i) { m->cou[i].nAct = 0; courseZero(m, &m->cou[i]); } }
 static void luneDebut(Partie *P) { lunePret(P); }

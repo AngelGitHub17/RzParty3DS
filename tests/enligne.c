@@ -3,6 +3,7 @@
 #include "../source/ligne.h"
 #include "../source/liaison.h"
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,13 +27,22 @@ int main(int c, char **v) {
 			int h = partieHumain(&P); Mini *m = &P.m;
 			if (P.etape != prec) { prec = P.etape;
 				if (P.etape == ET_REGLES) { manches++; if (h >= 0) lignePret(); }
-				if (P.etape == ET_RESULTATS) { printf("[%s] manche %d %-9s", v[4], P.manche, IDS[m->id]); for (int i = 0; i < P.n; i++) printf("  %s %d (place %d, +%d, total %d)", P.j[i].nom, m->score[i], P.place[i] + 1, P.gain[i], P.j[i].score); puts(""); assert(P.place[P.moi] >= 0); if (h >= 0) justes += m->score[h]; }
+				if (P.etape == ET_RESULTATS) { printf("[%s] manche %d %-11s", v[4], P.manche, IDS[m->id]); for (int i = 0; i < P.n; i++) printf("  %s %d (place %d, +%d, total %d)", P.j[i].nom, m->score[i], P.place[i] + 1, P.gain[i], P.j[i].score); puts(""); assert(P.place[P.moi] >= 0); if (h >= 0) justes += m->score[h]; }
 				if (P.etape == ET_PODIUM) { vuPodium = true; int w = 0; for (int i = 0; i < P.n; i++) { w += P.gagnant[i]; if (P.gagnant[i]) printf("[%s] gagnant : %s\n", v[4], P.j[i].nom); } assert(w); if (cree && relance) { ligneSalon(); } else if (cree && id < 0) { relance = true; ligneRejoue(); } }
 			}
 			if (vuPodium && !relance && P.etape == ET_PODIUM && t - der > 1500) { ligneQuitte(); printf("[%s] %d manches, %d actions, points %d%s\n", v[4], manches, joues, justes, repris ? ", liaison reprise" : ""); lieFin(); return coupe && !repris ? 3 : 0; }
 			if (coupe && !coupee && P.etape == ET_JEU && joues > 20) { coupee = true; lieFerme(); printf("[%s] coupure volontaire\n", v[4]); }
-			if (P.etape == ET_JEU && h >= 0 && t - der > (m->id == MG_CADEAUX || m->id == MG_RESSORT ? 10 : 100)) { der = t; float x = hasard(&g); joues++;
+			if (P.etape == ET_JEU && h >= 0 && t - der > (m->id == MG_CADEAUX || m->id == MG_RESSORT || m->id > MG_CADEAUX ? 14 : 100)) { der = t; float x = hasard(&g); joues++;
+				static Avatar vise; int t = m->t - m->depart, rep = m->reponse; if (m->id == MG_VISAGE) { if (m->phase == J_AVANT) vise = m->foule[0]; for (int k = 0; k < 12; k++) if (!memcmp(&vise, &m->foule[k], sizeof vise)) rep = k; } if (m->id == MG_OMBRES) for (int k = 0; k < 4; k++) if (m->props[k] == m->demande) rep = k;
+				if (m->id == MG_VISAGE || m->id == MG_OMBRES) { if (m->phase == J_JEU && x < .02f) ligneJoue(rep); continue; }
+				if (m->id == MG_ZAPPEUR) { if (m->phase == J_JEU && m->demande == m->reponse && m->t > m->mouvA + 250) ligneJoue(m->mouv); continue; }
+				if (m->id == MG_PUZZLE) { for (int k = 0; k < 4 && x < .02f; k++) if (!memcmp(m->carte.choix[k], m->carte.gauche, sizeof m->carte.gauche)) { ligneJoue(k); break; } continue; }
+				if (m->id == MG_BAGUETTE && m->phase == J_JEU && !m->large) puts("baguette ?");
+#define JOUE(v) ligneJoue(v)
+#define DE(a, b) entier(&g, a, b)
 				switch (m->id) {
+#include "joueur2.h"
+
 					case MG_DEGAINE: if (m->phase == DEG_GO && x < .5f) ligneJoue(0); else joues--; break;
 					case MG_CALCUL: if (x < .15f && m->q.texte[0]) { int a = 0, b = 0; char o[8] = ""; sscanf(m->q.texte, "%d %7s %d", &a, o, &b); ligneJoue(*o == '+' ? a + b : *o == '-' ? a - b : a * b); } break;
 					case MG_COULEURS: if (x < .15f) ligneJoue(m->c.encre); break;

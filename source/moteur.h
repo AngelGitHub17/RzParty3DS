@@ -58,7 +58,7 @@ typedef struct { int16_t b[CADEAUX + 1][2]; int8_t nb; bool fini, tombe; uint32_
 typedef struct { bool on; int id, trou; bool doree; uint8_t genre; uint32_t de, a, tape[MAXJ]; } Taupe;
 // ── Jeux de jeux2.c ──
 enum { J_AVANT, J_JEU, J_APRES };                    // montrer ou se préparer, jouer, révéler
-#define MAXACT 64
+#define MAXACT 100
 #define PAS_MS 20
 #define SUPPORT 24                                   // choses des Ombres chinoises
 typedef struct { float x, v, e; uint16_t pas, rate, act[MAXACT]; uint8_t nAct, lu; bool marche; uint32_t airFin, fini; } Course;     // Haies : x en m ; Alunissage : x = altitude, e = carburant
@@ -165,6 +165,7 @@ bool appuiSomme(int mini);                               // les trois essais s'a
 float viseur(const Mini *m, int t); int boitesTombees(const Mini *m, int t); float fuseeHaut(const Mini *m, int t);
 float jauge(int t);                                      // Tirs au but : 0 à 1 et retour
 int marques(const uint8_t *code, int essai, int k);      // Piratage : 2 bien placé, 1 ailleurs, 0 absent
+void courseRecoit(Mini *m, int i, const uint16_t *actes, int n); void courseSuit(Mini *m, int i); void courseAjoute(Mini *m, int i);
 #define COURSE 120
 #define TOTAL_LUNE 60.f
 #define VITE 5.f
