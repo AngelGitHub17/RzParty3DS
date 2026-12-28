@@ -31,6 +31,7 @@ void ligneBot(int perso); void ligneRetire(int i);
 void ligneReglages(void);               // envoie les réglages rangés dans P (chef)
 void ligneLance(void); void ligneRejoue(void); void ligneSalon(void);
 
+void ligneEcrit(const char *s); void ligneEncre(int k, int pts); void ligneSoiree(int n, const uint8_t *modes, bool courte); void ligneSoireeSuite(void);
 void ligneRelie(const char *serveur, const char *nom, const Avatar *a);   // cherche le profil, ou le crée
 void ligneConfirme(const char *pin);    // « oui, c'est moi », avec le code PIN s'il en faut un
 void ligneEnvoieAvatar(const char *serveur, const char *jeton, const Avatar *a);

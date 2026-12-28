@@ -20,7 +20,8 @@ static void robot(u32 ms) {
 		partieLance(&P, 12345); ecran = A_PARTIE; if (!HUMAINS) partieFinRapide(&P); }
 	Mini *m = &P.m; int h = partieHumain(&P); if (t - der < 60) return; der = t;
 	static u32 att; if (P.etape == ET_PODIUM || pause_) return;
-	if (P.etape == ET_TABLE) { static uint32_t gt = 3; int v = hasard(&gt) < .03f ? tableIdee(&P, h, &gt) : -99; if (v != -99 && !(v == PASSER && P.t < P.tb.debut + 2500)) tableJoue(&P, h, v); return; }
+	if (P.etape == ET_TABLE) { static uint32_t gt = 3; int v = hasard(&gt) < .03f ? tableIdee(&P, h, &gt) : -99; if (v == -98) { char w[TEXTE]; tableMot(&P, h, &gt, w, sizeof w); tableEcrit(&P, h, w); return; } if (P.mode == MO_DESSIN && P.tb.phase == DE_DESSINE && h == P.tb.vedette) { static int px = 100, py = 75, nt; int k = P.x.de.e.n; if (k > 1200) return; if (nt++ % 40 == 0) { px = entier(&gt, 30, 170); py = entier(&gt, 20, 130); tableEncre(&P, h, k, 255 | (entier(&gt, 0, 10) | entier(&gt, 0, 2) << 4) << 8 | px << 16 | py << 24); } else { px = borne(px + entier(&gt, -12, 12), 2, 198); py = borne(py + entier(&gt, -9, 9), 2, 148); tableEncre(&P, h, k, (int)(px | py << 8 | 0xFEFE0000u)); } return; }
+		if (v != -99 && v > -90 && !(v == PASSER && P.t < P.tb.debut + 2500)) tableJoue(&P, h, v); return; }
 #ifdef MODE
 	if (P.etape == ET_JEU && m->t > 1200) { for (int i = 0; i < P.n; i++) m->pts[i] = 1 + hasard(&g) * 5; m->fini = true; return; }        // pour filmer les modes : les mini-jeux ne durent qu'un instant
 #endif

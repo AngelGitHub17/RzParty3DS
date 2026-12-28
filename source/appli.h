@@ -5,7 +5,7 @@
 #include "sansfil.h"
 #include "icones.h"
 
-typedef enum { A_TITRE, A_SALON, A_AJOUT, A_FICHE, A_EDIT, A_MINIS, A_RECORDS, A_PARTIE, A_LIGNE, A_SANSFIL, A_MODES } Ecran;
+typedef enum { A_TITRE, A_SALON, A_AJOUT, A_FICHE, A_EDIT, A_MINIS, A_RECORDS, A_PARTIE, A_LIGNE, A_SANSFIL, A_MODES, A_SOIREE, A_PLATEAU } Ecran;
 #define MAXPROFILS 8
 typedef struct { char nom[NOM_MAX * 4]; Avatar av; uint16_t parties, victoires; } Profil;
 typedef struct { char nom[NOM_MAX * 4]; int32_t v; } Record;
@@ -34,7 +34,7 @@ bool recordMieux(int mini, int v, int ancien);
 void recordTexte(int mini, int v, char *b, int n);
 
 // ── Sons ──
-enum { S_CLIC, S_VALIDE, S_RETOUR, S_JUSTE, S_FAUX, S_BIP, S_GO, S_TAPE, S_VIDE, S_DORE, S_TAUPE, S_SAUT, S_CHUTE, S_GLISSE, S_MARCHE, S_BLOQUE, S_TIC, S_MANCHE, S_COEUR, S_BRAVO, S_DECLIC, S_PLOUF, S_PAS, NB_SONS };
+enum { S_CLIC, S_VALIDE, S_RETOUR, S_JUSTE, S_FAUX, S_BIP, S_GO, S_TAPE, S_VIDE, S_DORE, S_TAUPE, S_SAUT, S_CHUTE, S_GLISSE, S_MARCHE, S_BLOQUE, S_TIC, S_MANCHE, S_COEUR, S_BRAVO, S_DECLIC, S_PLOUF, S_PAS, S_BETE, S_CLOCHE = S_BETE + 8, NB_SONS };
 enum { M_AUCUNE = -1, M_MENU, M_JEU, M_PODIUM, NB_MUS };
 void sonInit(void); void sonFin(void); void sonMaj(float dt);
 void son(int s, float vol, float ton);
@@ -95,4 +95,7 @@ void panneau(float x, float y, float l, float h, uint32_t c);                   
 // ── Modes (ecrans3.c) ──
 extern const uint32_t COUL_MODE[NB_MODES];
 void tableBas(int h); void tableHaut(int h); void modesBas(void); void modesHaut(void); void modeChange(void); void modeQuitte(void);
-void modeScore(int i, char *b, int n);
+void modeScore(int i, char *b, int n); void scoresHaut(void); Avatar cache(Avatar a);
+// ecrans4.c et ecrans5.c : les modes de la 0.5, la Soirée, les réglages du Plateau
+void passeBas(void); void tableBas2(int h); bool tableHaut2(int h); void tableBas3(int h); bool tableHaut3(int h); void sonsTable2(int h, bool neuf); void soireeBas(void); void soireeHaut(void); void soireePodiumBas(bool chef, const char *nomChef); void plateauReglesBas(void); void encrePrepare(void); void astuceBas(int h); extern bool nouvelleSoiree;
+void lanceSoiree(void); void etapeSoiree(void);              // ecrans.c

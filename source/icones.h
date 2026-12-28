@@ -6,6 +6,13 @@ enum {
 	I_GARE = 34,
 	I_CHAINE = 42,
 	I_DIVERS = 50,
+	I_BETE = 98,
+	I_STAND = 106,
+	I_CARTEK = 134,
+	I_PHOTO_ = 148,
+	I_DRAPEAU = 151,
+	I_PLUS = 163,
+	I_CRANE = 163, I_DRAGON, I_CLOCHE, I_SON, I_CACHE, I_YEUX, I_MAIN,
 	I_BOMBE = 50,
 	I_BOUM = 51,
 	I_SALADE = 52,
@@ -54,6 +61,6 @@ enum {
 	I_ILE = 95,
 	I_GLOBE = 96,
 	I_ECLAIR = 97,
-	I_MOUTON = 98,      // le mouton normal, puis les huit drôles
-	NB_ICONES = 107
+	I_MOUTON = 170,      // le mouton normal, puis les huit drôles
+	NB_ICONES = 179
 };

@@ -33,7 +33,7 @@ void sauveLit(void) {
 	for (int i = 0; i < NB_MG; i++) S.r[i].nom[sizeof S.r[i].nom - 1] = 0;
 	if (S.vies != 3 && S.vies != 5 && S.vies != 7) S.vies = 3;
 	if (S.cible != 5 && S.cible != 10 && S.cible != 15) S.cible = 10;
-	S.diff %= 3; S.regle &= 1; S.mode %= NB_MODES; for (int i = 0; i < 48; i++) S.opt[i] %= 3; S.defisNoms[sizeof S.defisNoms - 1] = 0; jetonsLit();
+	S.diff %= 3; S.regle &= 1; S.mode %= NB_MODES; for (int i = 0; i < 48; i++) S.opt[i] %= 5; if (S.reserve[0] == 1) { ReglesPlateau r; plateauPerso(&r); if (S.reserve[1] == 1 || S.reserve[1] > 4) S.reserve[1] = 0; memcpy(&r, S.reserve + 2, sizeof r); if (r.cases < 10 || r.cases > 120 || r.detours > 6 || r.objets > 4 || !r.avance || !r.recul || !r.fois || r.fois > 5 || !r.chaque || !r.mise) S.reserve[0] = 0; } S.defisNoms[sizeof S.defisNoms - 1] = 0; jetonsLit();
 }
 void sauveEcrit(void) { ecris(FIC, &S, sizeof S); }
 static bool petit(int m) { return m == MG_DEGAINE || m == MG_CHRONO || m == MG_LABYRINTHE || m == MG_ESCARGOTS || m == MG_HAIES || m == MG_PAIRES || m == MG_PIRATAGE || m == MG_ZAPPEUR; }      // le plus petit gagne

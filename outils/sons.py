@@ -76,3 +76,22 @@ sfx('bravo',v+np.r_[suite([(0,72),(.13,76),(.26,79),(.42,84),(.42,79),(.42,76)],
 t=T(.16); sfx('declic',np.r_[rng.randn(int(.012*F))*np.linspace(1,.2,int(.012*F)),np.zeros(int(.045*F)),rng.randn(int(.02*F))*np.linspace(.8,0,int(.02*F)),np.zeros(400)],.7)
 t=T(.7); b=np.convolve(rng.randn(len(t)),np.ones(9)/9,'same'); sfx('plouf',b*np.exp(-t*7)*np.minimum(1,t/.01)*1.6+np.sin(2*np.pi*(150*t+90*t*t))*np.exp(-t*16)*.8+np.sin(2*np.pi*np.cumsum(500+900*((t*9)%1))/F)*np.exp(-t*6)*.12,.8)
 t=T(.09); sfx('pas',np.sin(2*np.pi*(190*t-500*t*t))*np.exp(-t*50)+np.convolve(rng.randn(len(t)),np.ones(4)/4,'same')*np.exp(-t*90)*.4,.6)
+# ── Cris en folie et Cache-cache : huit bêtes et une cloche, sur les mêmes contours que la version web, avec un timbre de voix (formants) au lieu d'un son brut
+def interp(pts,t): return np.interp(t,[p[0] for p in pts],[p[1] for p in pts])
+def voix(f,g,formes,d,vib=(0,0),souffle=.04,rug=0):
+    t=T(d); fr=interp(f,t)+vib[1]*np.sin(2*np.pi*vib[0]*t); ph=2*np.pi*np.cumsum(fr)/F; o=np.zeros(len(t))
+    for h in range(1,40):
+        fh=fr*h; a=sum(p*np.exp(-((fh-c)/l)**2) for c,l,p in formes)+.03/h; a=np.where(fh<9500,a,0); o+=a*np.sin(ph*h+h*.7)
+    o+=souffle*np.convolve(rng.randn(len(t)),np.ones(3)/3,'same'); e=interp([(0,0)]+g,t)
+    if rug: e=e*(1-rug*.5+rug*.5*np.sign(np.sin(2*np.pi*38*t))*np.minimum(1,np.abs(np.sin(2*np.pi*38*t))*3))
+    return o*e
+def repete(s,quand): n=int((max(quand)+.02)*F)+len(s); o=np.zeros(n); [np.add.at(o,int(q*F)+np.arange(len(s)),s) for q in quand]; return o
+sfx('bete0',repete(voix([(0,170),(.08,140),(.2,108)],[(.02,1),(.16,.8),(.24,0)],[(620,240,1),(1250,320,.7)],.24,rug=1),[0,.34]))
+sfx('bete1',voix([(0,480),(.22,820),(.45,760),(.85,470)],[(.06,1),(.6,.8),(.9,0)],[(1000,420,1),(2600,700,.45)],.9,(6,10)))
+sfx('bete2',repete(voix([(0,430),(.05,330),(.15,200)],[(.012,1),(.1,.6),(.17,0)],[(650,260,1),(1500,500,.6)],.17,souffle=.35),[0,.32]))
+sfx('bete3',voix([(0,112),(.35,150),(.9,138),(1.35,100)],[(.18,.8),(.5,1),(1.05,.8),(1.4,0)],[(420,170,1),(820,240,.45),(2300,500,.08)],1.4,(5,3)))
+sfx('bete4',repete(voix([(0,340),(.1,300),(.15,260)],[(.012,1),(.11,.7),(.16,0)],[(1150,260,1),(2350,420,.9)],.16,(58,26)),[0,.24,.48]))
+sfx('bete5',np.r_[voix([(0,380),(.12,410),(.34,360)],[(.06,1),(.28,.8),(.4,0)],[(400,200,1)],.42,(5,4),.02),np.zeros(int(.12*F)),voix([(0,370),(.2,400),(.7,345)],[(.08,1),(.5,.8),(.8,0)],[(390,200,1)],.8,(7,9),.02)])
+sfx('bete6',repete(voix([(0,2300),(.05,3100),(.09,2700)],[(.01,1),(.06,.8),(.1,0)],[(2700,900,1)],.1,souffle=.02),[0,.13,.26,.5]))
+sfx('bete7',np.r_[voix([(0,480),(.12,560)],[(.02,.9),(.1,.8),(.13,0)],[(1100,380,1),(2700,600,.6)],.14),voix([(0,620),(.12,700)],[(.02,.9),(.1,.8),(.13,0)],[(1200,380,1),(2800,600,.6)],.14),voix([(0,720),(.12,800)],[(.02,1),(.1,.8),(.13,0)],[(1300,380,1),(2900,600,.6)],.14),voix([(0,860),(.25,900),(.75,640)],[(.03,1),(.55,.9),(.8,0)],[(1350,420,1),(3000,700,.6)],.8,(7,14))])
+t=T(1.6); cl=sum(a*np.sin(2*np.pi*f*t)*np.exp(-t*k) for f,a,k in((880,1,2.4),(1108,.5,3),(1760,.55,3.6),(2637,.3,5),(3520,.18,8))); sfx('cloche',cl+np.r_[np.zeros(int(.28*F)),cl[:-int(.28*F)]]*.9,.95)

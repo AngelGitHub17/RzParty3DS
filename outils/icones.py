@@ -4,7 +4,8 @@ Usage : icones.py <dossier des svg Twemoji> <dossier rzparty> ; écrit gfx/icone
 import cairosvg, os, re, subprocess, sys
 TW, RZ = sys.argv[1:3]; R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D = R + '/gfx/icones'
 L = {'OMBRE': '🐘 🦒 🐇 🐌 🦀 🐙 🚲 ✈️ 🎸 ☂️ 🔑 🍐 ⚓ 🦋 🐢 🐓 🌵 🦕 🐈 🍄 🏰 ⛵ 🐿️ 🦢', 'FRUIT': '🍎 🍌 🍇 🍓 🍒 🍍 🥝 🍑 🍋 🥥', 'GARE': '🏠 🏰 🌲 🏖️ ⛰️ 🏭 🎡 🐄',
-     'CHAINE': '🐟 🍳 ⚽ 🌦️ 🎤 🦁 🚀 🎬', 'DIVERS': '💣 💥 🥬 🪙 🎁 🎲 🏆 ⭐ ❤️ 👑 🔥 🌋 🎪 🎟️ 📷 🚆 🚕 🚁 🛩️ 🎈 🗺️ 🗿 🦖 🛸 🌪️ 🌴 🧨 ☀️ 🌙 🎯 🛒 🎭 ✏️ 🃏 🧩 ⛵ 🤝 💬 ⏱️ 🕵️ 🎡 🏁 🍀 🪢 🔒 🏝️ 🌍 ⚡'}
+     'CHAINE': '🐟 🍳 ⚽ 🌦️ 🎤 🦁 🚀 🎬', 'DIVERS': '💣 💥 🥬 🪙 🎁 🎲 🏆 ⭐ ❤️ 👑 🔥 🌋 🎪 🎟️ 📷 🚆 🚕 🚁 🛩️ 🎈 🗺️ 🗿 🦖 🛸 🌪️ 🌴 🧨 ☀️ 🌙 🎯 🛒 🎭 ✏️ 🃏 🧩 ⛵ 🤝 💬 ⏱️ 🕵️ 🎡 🏁 🍀 🪢 🔒 🏝️ 🌍 ⚡',
+     'BETE': '🐸 🐱 🐶 🐮 🦆 🦉 🐭 🐓', 'STAND': '🎪 🍭 🧇 🍎 🎁 🚂 🦆 🪞 🚤 🌊 🥊 🥫 🎯 🔨 ⛲ 👻 🏚️ 🎁 🗼 🚂 🎠 🤡 🚗 🪂 🧹 🎢 🎡 🎆', 'CARTEK': '🧸 🎟️ 📸 🎂 🍦 🍿 🔌 🧽 🎪 🎡 🌬️ 🪞 🗺️ 🎀', 'PHOTO_': '🍕 🏛️ 🛍️', 'DRAPEAU': '🇮🇹 🇲🇦 🇪🇬 🇲🇬 🇮🇳 🇸🇬 🇯🇵 🇦🇺 🇧🇷 🇲🇽 🇺🇸 🇨🇦', 'PLUS': '💀 🐉 🔔 🔊 🙈 👀 ✋'}
 N = 'BOMBE BOUM SALADE PIECE CADEAU DE COUPE ETOILE COEUR COURONNE FEU VOLCAN KERMESSE TICKET PHOTO TRAIN TAXI HELICO AVION BALLON CARTE STATUE DINO OVNI TORNADE PALMIER PETARD SOLEIL LUNE CIBLE BOUTIQUE MASQUES CRAYON JOKER PUZZLE BATEAU AMIS BULLE CHRONO DETECTIVE ROUE ARRIVEE TREFLE CORDE CADENAS ILE GLOBE ECLAIR'.split()
 def fic(e):
     c = [f'{ord(x):x}' for x in e]; 
@@ -16,7 +17,8 @@ for g, l in L.items():
     for i, e in enumerate(l.split()):
         n = f'{g.lower()}{i:02d}'; cairosvg.svg2png(url=fic(e), write_to=f'{D}/{n}.png', output_width=46, output_height=46); noms.append(n)
     h.append(f'\tI_{g} = {len(noms) - len(l.split())},')
-base = len(noms) - len(N); h += [f'\tI_{x} = {base + i},' for i, x in enumerate(N)]; assert len(N) == len(L['DIVERS'].split())
+    if g == 'DIVERS': h_div = len(noms) - len(N)
+h.append(f'\tI_CRANE = {len(noms) - 7}, I_DRAGON, I_CLOCHE, I_SON, I_CACHE, I_YEUX, I_MAIN,'); base = h_div; h += [f'\tI_{x} = {base + i},' for i, x in enumerate(N)]; assert len(N) == len(L['DIVERS'].split())
 # moutons : on exécute la fonction sheep() de RzParty telle quelle
 t = open(RZ + '/packages/minigames/src/mouton/view.ts').read(); a = t.index('const WOOL'); b = t.index('/** « Drôle de mouton »'); js = t[a:b].replace('(odd: Oddity | null): string', '(odd)').replace('(x: number)', '(x)')
 js += "\nconsole.log(JSON.stringify([null,'chapeau','dodo','cornes','retourne','fleur','surpris','moustache','clin'].map(sheep)))"

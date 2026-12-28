@@ -18,11 +18,11 @@ uint32_t COULEURS_LIBRES[2 * MAXJ + 2];           // couleurs sur mesure : deux 
 static Partie *P; static char serveur[96], place[260], ids[MAXJ][24], moiId[24]; static uint32_t t0, reprise, dernierTap, envoiTap; static int enAttente; static int essais, ordre, manche;
 static double ecart, base; static bool cale, placeOk, but; static int signal; static uint32_t goLocal;
 enum { K_RIEN, K_PLACE, K_TROUVE, K_PROFIL, K_MAJ, K_SILENCE, K_REPRISE }; static uint8_t attente[64];
-static char suite[1300], voulus[1000]; static void composeReglages(char *b, int t); static int genreSuite; static char profilId[40]; static Avatar avRelie; static char nomRelie[NOM_MAX * 4];
+static char suite[2400], voulus[1900]; static void composeReglages(char *b, int t); static int genreSuite; static char profilId[40]; static Avatar avRelie; static char nomRelie[NOM_MAX * 4];
 
 // ───────────── Envoi ─────────────
 static void envoie(const char *ev, const char *corps, int genre) {
-	char b[1300]; int n = ++ordre; attente[n % 64] = genre;
+	char b[2400]; int n = ++ordre; attente[n % 64] = genre;
 	snprintf(b, sizeof b, corps && *corps ? "42%d[\"%s\",%s]" : "42%d[\"%s\"]", n, ev, corps); lieEnvoie(b);
 }
 static void entree(const char *c) { char b[800]; snprintf(b, sizeof b, "42[\"game:input\",{\"round\":%d,\"input\":%s}]", P->manche, c); lieEnvoie(b); }
@@ -42,6 +42,7 @@ static void infoDit(const char *s) { snprintf(LG.info, sizeof LG.info, "%s", s);
 static void heure(const Js *n) { double s = jsNum(n, 0) - t0; if (!cale || s > ecart) ecart = s; if (!cale) { base = jsNum(n, 0) - 5000; cale = true; } P->t = P->m.t = (uint32_t)(t0 + ecart - base); }
 static void copie(char *d, int t, const char *s) {                // coupe sans casser un caractère accentué
 	int n = strlen(s); if (n >= t) { n = t - 1; while (n > 0 && (s[n] & 0xC0) == 0x80) n--; } memcpy(d, s, n); d[n] = 0;
+	{ char *w = d; for (unsigned char *q = (unsigned char *)d; *q; ) { int l = *q >= 0xF0 ? 4 : (*q == 0xE2 && q[1] >= 0x98 && q[1] <= 0x9F) || (*q == 0xE2 && q[1] == 0xAD) || (*q == 0xEF && q[1] == 0xB8) ? 3 : 0; if (l) { while (l-- && *q) q++; if (*q == ' ' && w > d && w[-1] == ' ') q++; } else *w++ = *q++; } *w = 0; }        // la police n'a pas d'émojis
 	for (char *p = d; (p = strstr(p, "\xE2\x88\x92")); ) { *p = '-'; memmove(p + 1, p + 3, strlen(p + 3) + 1); }        // signe moins typographique
 }
 static void eclat(int i, int v) { P->m.flash[i] = v; P->m.flashA[i] = P->m.t ? P->m.t : 1; }
@@ -49,11 +50,12 @@ static void eclat(int i, int v) { P->m.flash[i] = v; P->m.flashA[i] = P->m.t ? P
 static bool nul(const Js *n) { return !n || n->type == JS_NUL; }
 static void qui2(const Js *l, int8_t *d, int v) { CHAQUE(f, l) { int i = qui(jsTxt(f)); if (i >= 0) d[i] = v; } }
 #include "ligne3.h"
+#include "ligne4.h"
 static void salon(const Js *s) {
 	heure(jsCle(s, "serverNow")); copie(LG.code, sizeof LG.code, jsTxt(jsCle(s, "code")));
 	const Js *r = jsCle(s, "settings"), *sv = jsCle(r, "survival"), *g = jsCle(s, "game"); int n = 0; if (g && g->type != JS_OBJET) g = NULL;
 	P->regle = !strcmp(jsTxt(jsCle(sv, "rule")), "score") ? REGLE_SCORE : REGLE_VIES; P->viesDepart = jsNum(jsCle(sv, "lives"), 3); P->cible = jsNum(jsCle(sv, "targetScore"), 10); P->diff = parmi(jsCle(r, "botDifficulty"), DIFFS, 3, 1);
-	copie(LG.mode, sizeof LG.mode, jsTxt(jsCle(r, "mode"))); modeLit(r); LG.connu = LG.compatible;
+	copie(LG.mode, sizeof LG.mode, jsTxt(jsCle(r, "mode"))); modeLit(r); soireeLit(jsCle(s, "soiree")); LG.connu = LG.compatible;
 	{ int c = 0; for (int i = 0; i < NB_MG; i++) P->choisis[i] = false; CHAQUE(f, jsCle(r, "miniGames")) { int k = parmi(f, IDS, NB_MG, -1); c++; if (k < 0) LG.compatible = false; else P->choisis[k] = true; } if (!c) LG.compatible = false; }
 	char av[MAXJ][24]; int nAv = P->n; memcpy(av, ids, sizeof av); Joueur vieux[MAXJ]; memcpy(vieux, P->j, sizeof vieux);
 	P->moi = -1; LG.chef = false; LG.nomChef[0] = 0;
@@ -67,7 +69,7 @@ static void salon(const Js *s) {
 #define DEC(t) memmove(&m->t[part], &m->t[part + 1], (MAXJ - 1 - part) * sizeof m->t[0])
 		DEC(joue); DEC(score); DEC(flashA); DEC(flash); DEC(dGenre); DEC(dMs); DEC(index); DEC(bloque); DEC(tapee); DEC(appui); DEC(total); DEC(essai); DEC(hauteur); DEC(choix); DEC(coince); DEC(px); DEC(py); DEC(arrive); DEC(pas); DEC(tours); DEC(mien); DEC(nMien); DEC(verdict); DEC(rec); DEC(tms); DEC(cou); DEC(essais); DEC(gardien); }
 	P->n = n;
-	if (!g) { if (LG.etat != LG_SALON) LG.etat = LG_SALON; manche = -1; P->manche = 0; LG.autre = false; return; }
+	if (!g) { if (LG.etat != LG_SALON) LG.etat = LG_SALON; memset(&P->x, 0, sizeof P->x); memset(&P->tb, 0, sizeof P->tb); P->perdu = false; nTraits = 0; manche = -1; P->manche = 0; LG.autre = false; return; }
 	if (!LG.connu) P->mode = MO_LIBRE;        // un mode absent de la 3DS : on compte juste des points
 	LG.etat = LG_PARTIE; const char *st = jsTxt(jsCle(g, "stage")); const Js *mg = jsCle(g, "miniGame"); int id = parmi(jsCle(mg, "id"), IDS, NB_MG, -1), rd = jsNum(jsCle(g, "round"), 0);
 	copie(LG.nomMini, sizeof LG.nomMini, jsTxt(jsCle(mg, "name"))); copie(LG.regles, sizeof LG.regles, jsTxt(jsCle(mg, "rules")));
@@ -179,9 +181,10 @@ static void recu(char *s) {
 	if (genre == '3') { if (id) reponse(n, a); return; }
 	const char *ev = jsTxt(a);
 	if (!strcmp(ev, "room:state")) { if (placeOk || LG.etat == LG_CONNEXION || LG.etat == LG_REPRISE) salon(b); }
+	else if (!strcmp(ev, "mg:state") && jsVrai(jsCle(jsCle(b, "state"), "ink"))) lisEncre(jsCle(b, "state"));
 	else if (!strcmp(ev, "mg:state")) { if (jsNum(jsCle(b, "round"), -1) == P->manche && !LG.autre) mini(jsCle(b, "state")); }
 	else if (!strcmp(ev, "mg:private")) { if (jsNum(jsCle(b, "round"), -1) == P->manche && !LG.autre) prive(jsCle(b, "data")); }
-	else if (!strcmp(ev, "board:private")) { int k = 0; mesObjets[0] = mesObjets[1] = 0; CHAQUE(f, jsCle(b, "items")) if (k < 2) { int o = parmi(f, OBJET_ID, 5, 0); if (o) mesObjets[k++] = o; } if (P->moi >= 0) memcpy(P->pl.obj[P->moi], mesObjets, 2); }
+	else if (!strcmp(ev, "board:private")) { int k = 0; prives(b); memset(mesObjets, 0, sizeof mesObjets); CHAQUE(f, jsCle(b, "items")) if (k < 4) { int o = parmi(f, OBJET_ID, 5, 0); if (o) mesObjets[k++] = o; } if (P->moi >= 0) memcpy(P->pl.obj[P->moi], mesObjets, 4); }
 	else if (!strcmp(ev, "room:notice")) { char t[140]; copie(t, sizeof t, jsTxt(jsCle(b, "message"))); infoDit(t); }
 	else if (!strcmp(ev, "room:closed")) { char t[140]; copie(t, sizeof t, jsTxt(jsCle(b, "reason"))); finLigne(*t ? t : "Le salon est fermé."); }
 	else if (!strcmp(ev, "room:kicked")) finLigne("Le chef t'a retiré du salon.");
@@ -199,7 +202,7 @@ void ligneMaj(uint32_t ms) {
 	t0 = ms; EtatLien e = lieEtat();
 	if (e == L_PRET && suite[0]) { char *c = strchr(suite, '\n'); *c++ = 0; envoie(suite, c, genreSuite); suite[0] = 0; }
 	char *m; int n = 0; while (n++ < 24 && (m = lieRecoit())) { recu(m); free(m); }
-	if (cale && (LG.etat == LG_PARTIE || LG.etat == LG_SALON)) { P->t = P->m.t = (uint32_t)(t0 + ecart - base); Mini *k = &P->m; if (k->id == MG_TAUPES || k->id == MG_BANDITS) for (int i = 0; i < MAXTAUPES; i++) if (k->taupes[i].on && k->t > k->taupes[i].a + 250) k->taupes[i].on = false; if (k->id > MG_CADEAUX && LG.etat == LG_PARTIE && P->etape == ET_JEU && !LG.autre) ligneMaj2(); }
+	if (cale && (LG.etat == LG_PARTIE || LG.etat == LG_SALON)) { P->t = P->m.t = (uint32_t)(t0 + ecart - base); Mini *k = &P->m; if (k->id == MG_TAUPES || k->id == MG_BANDITS) for (int i = 0; i < MAXTAUPES; i++) if (k->taupes[i].on && k->t > k->taupes[i].a + 250) k->taupes[i].on = false; if (k->id > MG_CADEAUX && LG.etat == LG_PARTIE && P->etape == ET_JEU && !LG.autre) ligneMaj2(); if (LG.etat == LG_PARTIE) encreMaj(); }
 	e = lieEtat();
 	if (e == L_ERREUR || (e == L_FERME && (LG.etat != LG_RIEN && LG.etat != LG_REPRISE))) {
 		char b[140]; snprintf(b, sizeof b, "%s", *lieErreur() ? lieErreur() : "Liaison perdue.");
@@ -217,11 +220,11 @@ void lignePret(void) { envoie("game:ready", NULL, K_SILENCE); if (P->moi >= 0) L
 void ligneBot(int p) { char b[60]; snprintf(b, sizeof b, "{\"personality\":\"%s\"}", PERSOS[p % NB_PERSOS]); envoie("chef:addBot", b, K_RIEN); }
 void ligneRetire(int i) { if (i < 0 || i >= P->n) return; char b[60]; snprintf(b, sizeof b, "{\"playerId\":\"%s\"}", ids[i]); envoie(P->j[i].bot ? "chef:removeBot" : "chef:kick", b, K_RIEN); }
 static void composeReglages(char *b, int t) {
-	char l[700] = "", md[80]; int c = 0; modeEcrit(md, sizeof md); for (int i = 0; i < NB_MG; i++) c += P->choisis[i];
+	char l[700] = "", md[700]; int c = 0; modeEcrit(md, sizeof md); for (int i = 0; i < NB_MG; i++) c += P->choisis[i];
 	for (int i = 0; i < NB_MG; i++) if (!c || P->choisis[i]) { if (*l) strcat(l, ","); strcat(l, "\""); strcat(l, IDS[i]); strcat(l, "\""); }
 	snprintf(b, t, "{\"mode\":\"%s\",%s\"botDifficulty\":\"%s\",\"survival\":{\"rule\":\"%s\",\"lives\":%d,\"targetScore\":%d},\"miniGames\":[%s]}", MODE_ID[P->mode], md, DIFFS[P->diff], P->regle == REGLE_VIES ? "vies" : "score", P->viesDepart, P->cible, l);
 }
-void ligneReglages(void) { char b[1000]; composeReglages(b, sizeof b); envoie("chef:updateSettings", b, K_RIEN); }
+void ligneReglages(void) { char b[1900]; composeReglages(b, sizeof b); envoie("chef:updateSettings", b, K_RIEN); }
 void ligneLance(void) { envoie("chef:start", NULL, K_RIEN); }
 void ligneRejoue(void) { envoie("chef:replay", NULL, K_RIEN); }
 void ligneSalon(void) { envoie("chef:backToLobby", NULL, K_RIEN); }
