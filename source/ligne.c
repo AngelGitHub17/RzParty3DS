@@ -13,7 +13,7 @@ static const char *SENS[4] = {"haut", "droite", "bas", "gauche"}, *GENRES[4] = {
 static const char *PERSOS[NB_PERSOS] = {"equilibre", "agressif", "lent-precis", "glitch"}, *DIFFS[3] = {"facile", "moyen", "difficile"};
 static const char *COUL[5] = {"rouge", "bleu", "vert", "jaune", "violet"};
 static const char *FORMES[] = {"rond", "grand", "carre", "poire"}, *YEUX[] = {"ronds", "joyeux", "malicieux", "surpris", "endormis", "cils", "etoiles"}, *BOUCHES[] = {"sourire", "rire", "o", "langue", "neutre", "dents", "bisou"},
-	*CHAPEAUX[] = {"aucun", "casquette", "couronne", "pointu", "bonnet", "noeud", "feuille", "haut", "chat", "cornes"}, *EXTRAS[] = {"aucun", "lunettes", "echarpe", "moustache", "papillon", "cape"}, *MOTIFS[] = {"aucun", "ventre", "taches", "rayures"};
+	*CHAPEAUX[] = {"aucun", "casquette", "couronne", "pointu", "bonnet", "noeud", "feuille", "haut", "chat", "cornes", "helice", "toque", "sorcier", "fleurs", "champignon", "aureole"}, *EXTRAS[] = {"aucun", "lunettes", "echarpe", "moustache", "papillon", "cape", "medaille", "ailes"}, *MOTIFS[] = {"aucun", "ventre", "taches", "rayures"};
 uint32_t COULEURS_LIBRES[2 * MAXJ + 2];           // couleurs sur mesure : deux par joueur
 static Partie *P; static char serveur[96], place[260], ids[MAXJ][24], moiId[24]; static uint32_t t0, reprise, dernierTap, envoiTap; static int enAttente; static int essais, ordre, manche;
 static double ecart, base; static bool cale, placeOk, but; static int signal; static uint32_t goLocal;
@@ -34,7 +34,7 @@ static void ecrisAvatar(char *d, int t, const Avatar *a) { char c[12], e[12]; ec
 // ───────────── Réception ─────────────
 static int parmi(const Js *n, const char **l, int nb, int defaut) { const char *s = jsTxt(n); for (int i = 0; i < nb; i++) if (!strcmp(s, l[i])) return i; return defaut; }
 static int couleur(const Js *n, int libre) { const char *s = jsTxt(n); if (*s == '#') { COULEURS_LIBRES[libre] = strtoul(s + 1, NULL, 16) & 0xFFFFFF; return LIBRE + libre; } int v = jsNum(n, 0); return v >= 0 && v < NB_COULEURS ? v : 0; }
-static Avatar avatar(const Js *a, int libre) { return (Avatar){couleur(jsCle(a, "body"), libre), couleur(jsCle(a, "accent"), libre + 1), parmi(jsCle(a, "shape"), FORMES, 4, 0), parmi(jsCle(a, "eyes"), YEUX, 7, 0), parmi(jsCle(a, "mouth"), BOUCHES, 7, 0), parmi(jsCle(a, "hat"), CHAPEAUX, 10, 0), parmi(jsCle(a, "extra"), EXTRAS, 6, 0), parmi(jsCle(a, "pattern"), MOTIFS, 4, 0)}; }
+static Avatar avatar(const Js *a, int libre) { return (Avatar){couleur(jsCle(a, "body"), libre), couleur(jsCle(a, "accent"), libre + 1), parmi(jsCle(a, "shape"), FORMES, 4, 0), parmi(jsCle(a, "eyes"), YEUX, 7, 0), parmi(jsCle(a, "mouth"), BOUCHES, 7, 0), parmi(jsCle(a, "hat"), CHAPEAUX, NB_CHAPEAUX, 0), parmi(jsCle(a, "extra"), EXTRAS, NB_EXTRAS, 0), parmi(jsCle(a, "pattern"), MOTIFS, 4, 0)}; }
 static int qui(const char *id) { if (id && *id) for (int i = 0; i < P->n; i++) if (!strcmp(ids[i], id)) return i; return -1; }
 #define CHAQUE(f, o) for (const Js *f = jsFils(o); f; f = jsSuiv(f))
 static uint32_t T(const Js *n) { double v = jsNum(n, 0) - base; return v < 1 ? 1 : (uint32_t)v; }      // heure du serveur vers l'heure de la partie

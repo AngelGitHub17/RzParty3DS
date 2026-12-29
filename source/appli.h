@@ -5,7 +5,7 @@
 #include "sansfil.h"
 #include "icones.h"
 
-typedef enum { A_TITRE, A_SALON, A_AJOUT, A_FICHE, A_EDIT, A_MINIS, A_RECORDS, A_PARTIE, A_LIGNE, A_SANSFIL, A_MODES, A_SOIREE, A_PLATEAU } Ecran;
+typedef enum { A_TITRE, A_SALON, A_AJOUT, A_FICHE, A_EDIT, A_MINIS, A_RECORDS, A_PARTIE, A_LIGNE, A_SANSFIL, A_MODES, A_SOIREE, A_PLATEAU, A_SUCCES } Ecran;
 #define MAXPROFILS 8
 typedef struct { char nom[NOM_MAX * 4]; Avatar av; uint16_t parties, victoires; } Profil;
 typedef struct { char nom[NOM_MAX * 4]; int32_t v; } Record;
@@ -30,6 +30,8 @@ typedef struct { uint32_t marque; int32_t moi; char serveur[96]; char jeton[MAXP
 extern Jetons J;
 #define SERVEUR "rzparty.fr"
 void jetonsEcrit(void);
+// ecrans6.c : les succès
+void succesNeuf(int profil); void succesResultats(void); void succesPodium(void); void succesHaut(void); void succesBas(int profil, bool retour); void editPieces(bool extra, uint8_t *v, int profil); void editNettoie(int profil);
 bool recordMieux(int mini, int v, int ancien);
 void recordTexte(int mini, int v, char *b, int n);
 

@@ -12,7 +12,17 @@ static void robot(u32 ms) {
 	static const Ecran L[] = {A_TITRE, A_SALON, A_AJOUT, A_EDIT, A_MINIS, A_RECORDS, A_MODES}; static int k; if (!lance) { lance = true; avEdit = (Avatar){7, 2, 0, 0, 1, 1, 1, 1}; S.nProfils = 2; strcpy(S.p[0].nom, "Didi"); S.p[0].av = avEdit; strcpy(S.p[1].nom, "Karia"); S.p[1].av = (Avatar){9, 5, 3, 5, 0, 8, 5, 0}; S.r[0].v = 231; strcpy(S.r[0].nom, "Didi"); partieAjoute(&P, "Didi", avEdit, false, 0, 0); for (int i = 0; i < 4; i++) partieAjouteBot(&P); fiche = 1; P.mode = 5; S.defis = 1450; strcpy(S.defisNoms, "Karia"); }
 	int n = t / 3000 % 7; if (n != k) { k = n; ecran = L[n]; if (ecran == A_EDIT) { avEdit = avatarHasard(&g); } } return;
 #endif
-	if (!lance) { lance = true; static const char *N[4] = {"Didi", "Karia", "Angel", "Elior"}; for (int i = 0; i < JOUEURS; i++) if (i < HUMAINS) partieAjoute(&P, N[i], (Avatar){(i * 5 + 7) % 13, (i * 3 + 2) % 13, i % 4, i, i, i + 1, i % 6, i % 4}, false, 0, -1); else partieAjouteBot(&P);
+#ifdef SUCC      // les succès : 1 à 8 personnages avec les pièces à débloquer (SUCC=0), ou une vraie partie d'un personnage neuf (SUCC=1)
+	demo = false; if (!lance) { S.nProfils = 1; memset(&S.p[0], 0, sizeof S.p[0]); strcpy(S.p[0].nom, "Didi"); S.p[0].av = (Avatar){7, 2, 0, 0, 1, 1, 1, 1}; succesNeuf(0); }
+	if (!SUCC) { if (!lance) { lance = true; S.p[0].parties = 12; S.p[0].victoires = 4; uint32_t f = 1 | 1 << 1 | 1 << 3 | 1 << 6; memcpy(S.reserve + 64 + 18, &f, 4); for (int i = 0; i < 8; i++) { Avatar a = {(i * 3 + 7) % 13, (i * 5 + 2) % 13, i % 4, i, 0, i < 6 ? 10 + i : i - 5, i < 6 ? 0 : i, i % 4}; partieAjoute(&P, i ? "Karia" : "Didi", a, i > 0, 0, i ? -1 : 0); } fiche = 0; ecran = A_SALON; } return; }
+#endif
+	if (!lance) { lance = true; static const char *N[4] = {"Didi", "Karia", "Angel", "Elior"}; for (int i = 0; i < JOUEURS; i++) if (i < HUMAINS) partieAjoute(&P, N[i], (Avatar){(i * 5 + 7) % 13, (i * 3 + 2) % 13, i % 4, i, i, i + 1, i % 6, i % 4}, false, 0,
+#ifdef SUCC
+			0
+#else
+			-1
+#endif
+			); else partieAjouteBot(&P);
 		if (ROBOT >= 0) { memset(P.choisis, 0, sizeof P.choisis); P.choisis[ROBOT] = true; } 
 #ifdef MODE
 		P.mode = MODE; if (MODE == MO_LOTO) P.nHum = HUMAINS;

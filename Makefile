@@ -17,6 +17,7 @@ all: $(B)/jeu.3dsx
 donnees: ; python3 outils/sons.py
 test:
 	gcc -std=gnu11 -O2 -Wall -Wno-misleading-indentation -Wno-format-truncation tests/test.c $(MOTEUR) -lm -o /tmp/rzparty-test && /tmp/rzparty-test
+	gcc -std=gnu11 -O2 -Wall -Wno-misleading-indentation tests/succes.c source/succes.c $(MOTEUR) -lm -o /tmp/rzparty-succes && /tmp/rzparty-succes $(SITE_SUCCES)
 	gcc -std=gnu11 -O2 -Wall -Wno-misleading-indentation -Wno-format-truncation tests/modes.c $(MOTEUR) -lm -o /tmp/rzparty-modes && /tmp/rzparty-modes
 	gcc -std=gnu11 -O2 -Wall -Wno-misleading-indentation -Wno-format-truncation tests/partage.c source/partage.c $(MOTEUR) -lm -o /tmp/rzparty-partage && /tmp/rzparty-partage 12 && /tmp/rzparty-partage 35
 $(B): ; mkdir -p $@

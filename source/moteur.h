@@ -10,7 +10,8 @@
 
 typedef struct { uint8_t corps, accent, forme, yeux, bouche, chapeau, extra, motif; } Avatar;
 enum { NB_COULEURS = 13, LIBRE = 13,        // LIBRE + n : couleur sur mesure n (joueurs en ligne)
-	 NB_FORMES = 4, NB_YEUX = 7, NB_BOUCHES = 7, NB_CHAPEAUX = 10, NB_EXTRAS = 6, NB_MOTIFS = 4 };
+	 NB_FORMES = 4, NB_YEUX = 7, NB_BOUCHES = 7, NB_CHAPEAUX = 16, NB_EXTRAS = 8, NB_MOTIFS = 4,
+	 CHAPEAUX_LIBRES = 10, EXTRAS_LIBRES = 6 };        // les suivants se débloquent avec les succès (succes.c)
 
 typedef enum { MG_DEGAINE, MG_CALCUL, MG_TAUPES, MG_CHRONO, MG_ESCALIER, MG_COULEURS, MG_GOBELETS, MG_TREMPLIN,
 	MG_LABYRINTHE, MG_COUPDOEIL, MG_VAETVIENT, MG_BANDITS, MG_LIANE, MG_PHOTO, MG_RESSORT, MG_CADEAUX,

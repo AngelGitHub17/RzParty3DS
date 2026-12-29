@@ -11,6 +11,7 @@
 - Sans-fil : `partage.c` copie toute la `Partie` d'une console à l'autre. Dès que `Partie`, `Mini` ou un paquet change, augmenter `PROTO` dans `partage.h`. `partieJoue` doit rester sans hasard pour le joueur : l'invité la rejoue chez lui en attendant l'hôte.
 - Deux émulateurs Azahar se relient par une salle locale (`azahar --room`), avec un pseudo et un `sysdata/mac.txt` différents.
 - `Sauvegarde` a de la place d'avance (96 mini-jeux, 48 modes, 256 octets) : ajouter un jeu ou un mode n'y change rien. Toujours ajouter à la fin de `MiniId` et de `Mode`, jamais au milieu.
+- Succès : les compteurs sont dans `Sauvegarde.reserve + 64`, 24 octets par personnage (`Compteurs`, `succes.h`) ; ne pas changer leur forme. Nouveau succès : à la fin de `SUCCES`, comme sur le site. Pour les voir : `-DSUCC=0` (écrans) ou `-DSUCC=1` (une partie d'un personnage neuf).
 - TLS : les autorités acceptées sont dans `racines.h`. Pour un essai avec un certificat maison : `DEF='-DRACINE_TEST=...'`.
 - Publication : changer `version.txt` et ajouter une partie `## x.y.z` dans `nouveautes.md`. La première release se lance à la main (onglet Actions).
 - Pas de mise à jour native (`maj_natives` à false) : elle n'est pas prise en compte sur la vraie console.

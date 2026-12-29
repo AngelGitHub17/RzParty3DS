@@ -43,7 +43,7 @@ static int grille(int o, bool plus) {          // les huit places ; renvoie cell
 	for (int i = 0; i < MAXJ; i++) { float x = 6 + (i % 4) * 78, y = 32 + (i / 4) * 58; bool plein = i < P.n, e;
 		if (zone(x, y, 74, 50, plein || (plus && i == P.n) ? o : B_MORT, &e)) touche = i;
 		float d = e ? 2 : 0;
-		if (plein) { bool abs = P.enLigne && LG.absent[i], moi = distant() && i == P.moi; carte(x, y + d, 74, 50, abs ? 0xD5DEE8 : moi ? 0xFFF1C4 : BLANC); arrondi(x + 3, y + d + 3, 68, 5, 2.5f, teinte(P.j[i].av.corps)); tete(x + 37, y + d + 23, 10, &P.j[i].av, abs); float px = 13, w = largeur(px, P.j[i].nom); if (w > 68) px *= 68 / w; texte(x + 37, y + d + 42 - px * .56f, px, ENCRE, 1, "%s", P.j[i].nom); if (P.j[i].bot || abs || moi) texte(x + 70, y + d + 8, 9.5f, DOUX, 2, "%s", P.j[i].bot ? "bot" : abs ? "absent" : "toi"); }
+		if (plein) { bool abs = P.enLigne && LG.absent[i], moi = distant() && i == P.moi; carte(x, y + d, 74, 50, abs ? 0xD5DEE8 : moi ? 0xFFF1C4 : BLANC); arrondi(x + 3, y + d + 3, 68, 5, 2.5f, teinte(P.j[i].av.corps)); if (abs) tete(x + 37, y + d + 23, 10, &P.j[i].av, true); else portrait(x + 37, y + d + 23, 8.5f, &P.j[i].av); float px = 13, w = largeur(px, P.j[i].nom); if (w > 68) px *= 68 / w; texte(x + 37, y + d + 42 - px * .56f, px, ENCRE, 1, "%s", P.j[i].nom); if (P.j[i].bot || abs || moi) texte(x + 70, y + d + 8, 9.5f, DOUX, 2, "%s", P.j[i].bot ? "bot" : abs ? "absent" : "toi"); }
 		else { arrondi(x, y + d, 74, 50, 9, plus && i == P.n ? 0xE3F3FF : 0xBFE3FB); if (plus && i == P.n) texte(x + 37, y + d + 7, 30, VERT, 1, "+"); } }
 	return touche;
 }
@@ -58,13 +58,12 @@ static void reglages(int o) {
 	int c = 0; for (int i = 0; i < NB_MG; i++) c += P.choisis[i]; snprintf(b, 40, "%d / %d", c, NB_MG); if (petitBouton(253, 61, b, BLANC, P.mode == MO_QUIZ || P.mode == MO_TICTAC || P.mode == MO_MOTS || (P.mode >= MO_BARATIN && P.mode < MO_VOYAGE) ? B_MORT : o)) { ecran = A_MINIS; page = 0; }
 }
 static void modeDit(char *b, int n) { char u[40] = ""; if (P.mode == MO_SURVIE) snprintf(b, n, P.regle == REGLE_VIES ? "Survie, %d vies" : "Survie, premier à %d points", P.regle == REGLE_VIES ? P.viesDepart : P.cible); else { if (modeOption(&P)) snprintf(u, 40, MODES[P.mode].unite, modeOption(&P)); snprintf(b, n, "%s%s%s", MODES[P.mode].nom, *u ? ", " : "", u); } }
-static void compteParties(void);
 static void salonBas(bool actif) {
 	fond(); entete("Qui joue ?"); int o = actif ? 0 : B_MORT | B_SANSFOC; if (actif && retour()) { ecran = A_TITRE; return; }
 	int r = grille(o, true); if (r >= 0) { if (r < P.n) { fiche = r; ecran = A_FICHE; } else ecran = A_AJOUT; }
 	reglages(o);
 	if (bouton(6, 199, 104, 37, "+ un bot", 15, SOLEIL, P.n < MAXJ ? o : B_MORT)) partieAjouteBot(&P);
-	const char *mq = modeManque(&P); if (bouton(114, 199, 200, 37, mq ? mq : "Lancer la partie", 18, VERT, mq ? B_MORT : o) || (actif && !mq && (E.bas & KEY_START))) { son(S_VALIDE, .9f, 1); compteParties(); soireeFin(&P); partieLance(&P, (uint32_t)svcGetSystemTick() | 1); ecran = A_PARTIE; }
+	const char *mq = modeManque(&P); if (bouton(114, 199, 200, 37, mq ? mq : "Lancer la partie", 18, VERT, mq ? B_MORT : o) || (actif && !mq && (E.bas & KEY_START))) { son(S_VALIDE, .9f, 1); soireeFin(&P); partieLance(&P, (uint32_t)svcGetSystemTick() | 1); ecran = A_PARTIE; }
 }
 static void ajoutBas(void) {
 	fond(); entete("Ajouter un joueur"); if (retour()) { ecran = A_SALON; return; } int k = 0;
@@ -80,12 +79,13 @@ static void ficheBas(void) {
 		if (bouton(40, 100, 240, 44, "Changer de caractère", 17, SOLEIL, 0)) { j->perso = (j->perso + 1) % NB_PERSOS; for (int k = 0; k < 4; k++) { const char *n = NOMS_BOTS[j->perso][k]; bool pris = false; for (int i = 0; i < P.n; i++) pris |= i != fiche && !strcmp(P.j[i].nom, n); if (!pris) { snprintf(j->nom, sizeof j->nom, "%s", n); break; } } }
 		if (bouton(40, 148, 240, 38, "Changer d'allure", 16, BLANC, 0)) j->av = avatarHasard(&alea); }
 	else { Profil *p = &S.p[j->profil]; texte(160, 44, 17, ENCRE, 1, "%d partie%s, %d victoire%s", p->parties, p->parties > 1 ? "s" : "", p->victoires, p->victoires > 1 ? "s" : "");
-		if (bouton(40, 82, 240, 50, "Modifier le personnage", 18, SOLEIL, 0)) { ouvreEdit(j->profil); return; } }
+		if (bouton(40, 76, 240, 48, "Modifier le personnage", 18, SOLEIL, 0)) { ouvreEdit(j->profil); return; } if (bouton(40, 130, 240, 48, "Mes succès", 18, 0x9257E8, 0)) { ecran = A_SUCCES; return; } }
 	if (bouton(40, 192, 240, 42, "Retirer de la partie", 17, ROUGE, 0)) { partieRetire(&P, fiche); scOublie(); fiche = -1; ecran = A_SALON; }
 }
+static void succesListe(void) { int p = fiche >= 0 && fiche < P.n ? P.j[fiche].profil : -1; if (p < 0) { ecran = A_SALON; return; } succesBas(p, false); if (retour()) { succesBas(p, true); ecran = A_FICHE; } }
 static const char *const ONG[8] = {"Couleur", "Accent", "Forme", "Yeux", "Bouche", "Chapeau", "Accessoire", "Motif"};
 static const char *const CHOIX[8][11] = {{0}, {0}, {"Rond", "Grand", "Carré", "Poire"}, {"Ronds", "Joyeux", "Malicieux", "Surpris", "Endormis", "Avec cils", "Étoiles"}, {"Sourire", "Grand rire", "Étonné", "Langue", "Neutre", "Lapin", "Bisou"},
-	{"Aucun", "Casquette", "Couronne", "Pointu", "Bonnet", "Nœud", "Feuille", "Haut-de-forme", "Chat", "Cornes"}, {"Aucun", "Lunettes", "Écharpe", "Moustache", "Nœud papillon", "Cape"}, {"Aucun", "Ventre clair", "Taches", "Rayures"}};
+	{0}, {0}, {"Aucun", "Ventre clair", "Taches", "Rayures"}};
 static void editBas(void) {
 	fond(); entete(nomEdit); if (retour()) { ecran = S.nProfils || (versEcran == A_SALON && P.n) ? versEcran : A_TITRE; if (ecran == A_SANSFIL) sfCherche(); return; }
 	for (int i = 0; i < 8; i++) if (bouton(4, 31 + i * 20.5f, 88, 21, ONG[i], 13, i == onglet ? SOLEIL : BLANC, 0)) onglet = i;
@@ -93,11 +93,12 @@ static void editBas(void) {
 	if (E.bas & KEY_L) onglet = (onglet + 7) % 8;
 	carte(98, 32, 217, 158, BLANC); uint8_t *v = (uint8_t *)&avEdit; static const uint8_t PL[8] = {0, 1, 2, 3, 4, 5, 6, 7}; v += PL[onglet];
 	if (onglet < 2) for (int i = 0; i < NB_COULEURS; i++) { float x = 109 + (i % 5) * 41, y = 42 + (i / 5) * 48; bool e; if (zone(x, y, 34, 34, 0, &e)) *v = i; if (*v == i) disque2(x + 17, y + 17, .5f, 20, c2(ENCRE, 255)), disque2(x + 17, y + 17, .5f, 17.5f, c2(BLANC, 255)); disque2(x + 17, y + 17, .5f, e ? 13 : 15, c2(PALETTE[i], 255)); }
+	else if (onglet == 5 || onglet == 6) editPieces(onglet == 6, v, profilEdit);
 	else for (int i = 0; CHOIX[onglet][i]; i++) if (bouton(104 + (i % 2) * 104, 38 + (i / 2) * 29.5f, 101, 28, CHOIX[onglet][i], 14, *v == i ? SOLEIL : NUAGE, 0)) *v = i;
 	if (bouton(4, 199, 88, 37, "Au hasard", 15, BLANC, 0) || (E.bas & KEY_Y)) avEdit = avatarHasard(&alea);
 	if (bouton(98, 199, 92, 37, "Prénom", 15, BLANC, 0) || (E.bas & KEY_X)) saisie = 1;
 	if (bouton(196, 199, 120, 37, "C'est moi !", 17, VERT, 0) || (E.bas & KEY_START)) {
-		bool neuf = profilEdit < 0; if (neuf) { if (S.nProfils >= MAXPROFILS) return; profilEdit = S.nProfils++; memset(&S.p[profilEdit], 0, sizeof(Profil)); }
+		bool neuf = profilEdit < 0; if (neuf) { if (S.nProfils >= MAXPROFILS) return; profilEdit = S.nProfils++; memset(&S.p[profilEdit], 0, sizeof(Profil)); succesNeuf(profilEdit); } editNettoie(profilEdit);
 		S.p[profilEdit].av = avEdit; snprintf(S.p[profilEdit].nom, sizeof S.p[0].nom, "%s", nomEdit); sauveEcrit(); son(S_VALIDE, .8f, 1);
 		if (versEcran != A_SALON) { J.moi = profilEdit; jetonsEcrit(); } else if (neuf) partieAjoute(&P, nomEdit, avEdit, false, 0, profilEdit); else for (int i = 0; i < P.n; i++) if (P.j[i].profil == profilEdit) { P.j[i].av = avEdit; snprintf(P.j[i].nom, sizeof P.j[i].nom, "%s", nomEdit); }
 		ecran = versEcran; if (ecran == A_SANSFIL) sfCherche(); }
@@ -121,7 +122,6 @@ static void recordsBas(void) {
 static bool chef(void) { return P.reseau ? P.reseau == HOTE : LG.chef; }
 static const char *nomChef(void) { if (!P.reseau) return LG.nomChef; for (int i = 0; i < P.n; i++) if (G.noeuds[i] == 1) return P.j[i].nom; return "L'hôte"; }
 static void quitte(void) { pause_ = false; if (P.enLigne) P.so.actif = false; else soireeFin(&P); if (P.reseau) { sfQuitte(); P.n = 0; ecran = A_SANSFIL; sfCherche(); } else { ligneQuitte(); ecran = A_LIGNE; } }
-static void compteParties(void) { if (demo) return; bool e = false; for (int i = 0; i < P.n; i++) if (!P.j[i].bot && P.j[i].profil >= 0 && P.j[i].profil < S.nProfils) { S.p[P.j[i].profil].parties++; e = true; } if (e) sauveEcrit(); }
 static void sansfilBas(void) {
 	Profil *p = &S.p[J.moi]; char b[90]; fond();
 	if (!P.reseau) {
@@ -144,14 +144,14 @@ static void sansfilBas(void) {
 // ───────────── Soirée : lancer, passer à l'étape suivante ─────────────
 void lanceSoiree(void) {
 	uint32_t g = (uint32_t)svcGetSystemTick() | 1; if (P.enLigne) { ligneSoiree(P.so.n, P.so.modes, P.so.courte); ecran = A_LIGNE; return; }
-	if (!P.reseau) compteParties(); soireeFin(&P); soireeLance(&P, g); if (P.reseau) G.enPartie = G.presse = true; ecran = A_PARTIE;
+	soireeFin(&P); soireeLance(&P, g); if (P.reseau) G.enPartie = G.presse = true; ecran = A_PARTIE;
 }
 void etapeSoiree(void) {
 	if (P.enLigne) { if (P.so.finie) ligneSalon(); else ligneSoireeSuite(); return; } if (!P.so.finie && soireeSuite(&P, (uint32_t)svcGetSystemTick() | 1)) { if (P.reseau) G.enPartie = G.presse = true; return; }
 	soireeFin(&P); if (P.reseau) partageSalon(&G); else ecran = A_SALON;
 }
 static void sansfilSuit(void) {
-	static bool avant, jouait; static int vm; if (P.reseau) { avant = true; if (G.enPartie && P.moi >= 0 && (!jouait || P.manche < vm)) compteParties(); vm = P.manche; if (G.enPartie && !jouait) { ecran = A_PARTIE; pause_ = false; } if (!G.enPartie && ecran == A_PARTIE) ecran = A_SANSFIL; jouait = G.enPartie; }
+	static bool avant, jouait; if (P.reseau) { avant = true; if (G.enPartie && !jouait) { ecran = A_PARTIE; pause_ = false; } if (!G.enPartie && ecran == A_PARTIE) ecran = A_SANSFIL; jouait = G.enPartie; }
 	else if (avant) { avant = jouait = false; pause_ = false; P.n = 0; copieReglages(true); if (ecran == A_PARTIE || ecran == A_MINIS || ecran >= A_MODES) ecran = A_SANSFIL; if (SF.erreur[0]) son(S_FAUX, .6f, 1); }
 }
 
@@ -376,7 +376,7 @@ static void partieBas(void) {
 		case ET_DECOMPTE: fond(); texte(160, 92, 24, ENCRE, 1, "%s", h >= 0 && P.nHum > 1 && !distant() && id != MG_ESCALIER ? P.j[h].nom : "Prépare-toi !"); texte(160, 132, 15, DOUX, 1, "%s", FICHES[id].commandes); break;
 		case ET_JEU: jeuBas(); astuceBas(h); break;
 		case ET_RESULTATS: fond(); entete("Résultats de la manche"); liste(false, 32); if (P.nHum && !partieHumainsEnVie(&P)) { if (bouton(8, 212, 150, 27, "Regarder la suite", 14, BLANC, 0)) partieSuite(&P); if (bouton(162, 212, 150, 27, "Voir la fin", 14, VERT, 0)) partieFinRapide(&P); } else if (bouton(60, 210, 200, 29, "Continuer", 16, VERT, 0) || (!uiFocus() && (E.bas & (KEY_A | KEY_START)))) partieSuite(&P); break;
-		case ET_PODIUM: if (P.so.actif) { soireePodiumBas(true, ""); break; } fond(); entete(P.perdu ? "Tout le monde à l'eau !" : "Fin de la partie"); liste(true, 32); if (bouton(8, 207, 150, 31, "Revanche !", 16, VERT, 0)) { compteParties(); partieLance(&P, (uint32_t)svcGetSystemTick() | 1); } if (bouton(162, 207, 150, 31, "Salon", 16, BLANC, 0)) ecran = A_SALON; break;
+		case ET_PODIUM: if (P.so.actif) { soireePodiumBas(true, ""); break; } fond(); entete(P.perdu ? "Tout le monde à l'eau !" : "Fin de la partie"); liste(true, 32); if (bouton(8, 207, 150, 31, "Revanche !", 16, VERT, 0)) { partieLance(&P, (uint32_t)svcGetSystemTick() | 1); } if (bouton(162, 207, 150, 31, "Salon", 16, BLANC, 0)) ecran = A_SALON; break;
 	}
 }
 
@@ -387,13 +387,13 @@ static void ambiance(void) {
 	if (!jeu) { ve = 99; return; }
 	if (P.etape != ve) { ve = P.etape; vph = vt = vs = vech = vdec = -1; vtaupe = m->taupeId; for (int i = 0; i < MAXJ; i++) vf[i] = m->flashA[i];
 		if (P.etape == ET_JEU) son(S_GO, .8f, 1);
-		if (P.etape == ET_RESULTATS) { son(S_MANCHE, .9f, 1); bool perte = false; for (int i = 0; i < P.n; i++) perte |= P.gain[i] < 0 && !P.j[i].bot && (!distant() || i == P.moi); if (perte) son(S_COEUR, .8f, 1);
+		if (P.etape == ET_RESULTATS) { son(S_MANCHE, .9f, 1); succesResultats(); bool perte = false; for (int i = 0; i < P.n; i++) perte |= P.gain[i] < 0 && !P.j[i].bot && (!distant() || i == P.moi); if (perte) son(S_COEUR, .8f, 1);
 			for (int i = 0; i < P.n; i++) if (P.participe[i] && !P.j[i].bot && !demo && !P.enLigne && (!P.reseau || i == P.moi)) { int v = 0; if (m->id == MG_DEGAINE) { for (int k = 0; k < 3; k++) if (m->dGenre[i][k] == DEG_TEMPS && (!v || m->dMs[i][k] < v)) v = m->dMs[i][k]; } else if (m->id == MG_ESCALIER) v = P.place[i] == 0 ? S.r[MG_ESCALIER].v + 1 : 0; else v = m->score[i];
 				if (m->id == MG_CHRONO) v = m->essaiMin[i];
 				if (m->id == MG_LABYRINTHE) v = m->arrive[i];
 				if (m->id > MG_CADEAUX) v = m->id == MG_BOMBE ? (P.place[i] == 0 ? S.r[MG_BOMBE].v + 1 : 0) : m->id == MG_GLACES || m->id == MG_MOUTON || m->id == MG_OMBRES ? m->score[i] : m->rec[i];
-				if (v > 0 && (v < 5000 || m->id == MG_LABYRINTHE || m->id > MG_CADEAUX) && recordMieux(m->id, v, S.r[m->id].v)) { P.record[i] = true; S.r[m->id].v = v; snprintf(S.r[m->id].nom, sizeof S.r[0].nom, "%s", P.j[i].nom); } } if (!P.enLigne) sauveEcrit(); }
-		if (P.etape == ET_PODIUM) { son(S_BRAVO, 1, 1); if (P.mode == MO_DEFIS && !demo && !P.enLigne && P.tb.val2 > S.defis) { S.defis = P.tb.val2; S.defisNoms[0] = 0; for (int i = 0; i < P.n; i++) if (P.gagnant[i]) snprintf(S.defisNoms, sizeof S.defisNoms, "%s", P.j[i].nom); } if (!demo && !P.enLigne) { for (int i = 0; i < P.n; i++) if (P.gagnant[i] && !P.j[i].bot && P.j[i].profil >= 0 && P.j[i].profil < S.nProfils) S.p[P.j[i].profil].victoires++; sauveEcrit(); } }
+				if (v > 0 && (v < 5000 || m->id == MG_LABYRINTHE || m->id > MG_CADEAUX) && recordMieux(m->id, v, S.r[m->id].v)) { P.record[i] = true; S.r[m->id].v = v; snprintf(S.r[m->id].nom, sizeof S.r[0].nom, "%s", P.j[i].nom); } } sauveEcrit(); }
+		if (P.etape == ET_PODIUM) { son(S_BRAVO, 1, 1); if (P.mode == MO_DEFIS && !demo && !P.enLigne && P.tb.val2 > S.defis) { S.defis = P.tb.val2; S.defisNoms[0] = 0; for (int i = 0; i < P.n; i++) if (P.gagnant[i]) snprintf(S.defisNoms, sizeof S.defisNoms, "%s", P.j[i].nom); } succesPodium(); }
 		}
 	if (P.etape == ET_DECOMPTE) { int s = (reste(P.finEtape, P.t) + 999) / 1000; if (s != vdec) { vdec = s; son(S_BIP, .7f, 1); } return; }
 	if (P.etape == ET_TABLE) { static int vp = -1, vv, vc, ap; const Table *t = &P.tb; int h = partieHumain(&P); if (t->pas != vp) { vp = t->pas; if (t->aQui >= 0 && t->aQui == h && t->phase != ap) son(S_BIP, .6f, 1.3f); ap = t->phase; if (P.mode >= MO_MOTS) sonsTable2(h, true);
@@ -427,6 +427,6 @@ static void clavier(int quoi) {               // clavier de la console : prénom
 }
 void ecranAvant(void) { if (alea == 1) alea = (uint32_t)svcGetSystemTick() | 1; if (P.alea == 1) P.alea = alea ^ 0x5bd1e995; if (saisie) { if (saisie == 1 || saisie == 10 || saisie == 20) { clavier(saisie / 10); saisie = 0; } else saisie--; } ligneSuit(); sansfilSuit(); ambiance(); }
 void ecranBas(void) {
-	switch (ecran) { case A_TITRE: titreBas(); break; case A_SALON: salonBas(true); break; case A_AJOUT: ajoutBas(); break; case A_FICHE: ficheBas(); break; case A_EDIT: editBas(); break; case A_MINIS: minisBas(); break; case A_RECORDS: recordsBas(); break; case A_PARTIE: partieBas(); break; case A_LIGNE: ligneBas(); break; case A_SANSFIL: sansfilBas(); break; case A_MODES: modesBas(); break; case A_SOIREE: soireeBas(); break; case A_PLATEAU: plateauReglesBas(); break; }
+	switch (ecran) { case A_TITRE: titreBas(); break; case A_SALON: salonBas(true); break; case A_AJOUT: ajoutBas(); break; case A_FICHE: ficheBas(); break; case A_EDIT: editBas(); break; case A_MINIS: minisBas(); break; case A_RECORDS: recordsBas(); break; case A_PARTIE: partieBas(); break; case A_LIGNE: ligneBas(); break; case A_SANSFIL: sansfilBas(); break; case A_MODES: modesBas(); break; case A_SOIREE: soireeBas(); break; case A_PLATEAU: plateauReglesBas(); break; case A_SUCCES: succesListe(); break; }
 	bandeauInfo();
 }

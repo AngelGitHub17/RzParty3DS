@@ -131,7 +131,7 @@ static uint32_t coulJ(int i); static void dessinePion(const Pion *p, int i, bool
 #include "scenes3.h"
 #include "scenes4.h"
 static int bonneScene(void) {
-	if (ecran == A_EDIT || (ecran == A_FICHE && fiche >= 0)) return SC_EDIT;
+	if (ecran == A_EDIT || ((ecran == A_FICHE || ecran == A_SUCCES) && fiche >= 0)) return SC_EDIT;
 	if (ecran != A_PARTIE || (P.enLigne && LG.autre)) return SC_ILE;
 	if (P.etape == ET_PODIUM) return SC_PODIUM;
 	if (P.etape == ET_TABLE && P.mode == MO_PLATEAU && P.pl.nc) return SC_COURSE;
@@ -283,14 +283,16 @@ static void pastilles(void) {                // une pastille par joueur, avec so
 		float px = 14, w = largeur(px, b); if (w > l - 27) px *= (l - 27) / w; uint32_t c = ENCRE; if (m->t - m->flashA[i] < 700 && m->flashA[i]) c = m->flash[i] < 0 ? 0xC8281E : 0x16803F; if (P.etape != ET_JEU) snprintf(b, 24, "%s", ""); if (m->id == MG_ESCALIER && m->phase == ESC_REVELE) c = m->coince[i] ? 0xC8281E : 0x16803F; texte(a + 23 + (l - 26) / 2, 225.5f - px * .56f, px, c, 1, "%s", b); }
 }
 static void confettis(void) { static const uint32_t C[6] = {0xF0483E, 0xFFC83D, 0x2DB866, 0x2F7BEF, 0xF45FAE, 0x9257E8}; for (int i = 0; i < 46; i++) { float v = 38 + i * 13 % 37, y = fmodf(tSc * v + i * 53, 290) - 25; if (tSc * v < y - 20 - i * 3) continue; float x = i * 97 % 400 + sinf(temps * 2 + i) * 12, l = 3 + 3 * fabsf(sinf(temps * 5 + i)); rect(x, y, l, 6, C[i % 6], 255); } }
-void scPar_dessus(void) {
+static void parDessus(void);
+void scPar_dessus(void) { parDessus(); succesHaut(); }
+static void parDessus(void) {
 	const Mini *m = &P.m; char b[80];
 	if (ecran == A_TITRE) { float o = sinf(temps * 2) * 2; titre(200, 12 + o, 62, SOLEIL, 1, "RzParty"); titre(200, 73 + o, 21, BLANC, 1, "Le jeu de fête, sur 3DS");  return; }
 	if (ecran == A_MODES) { modesHaut(); return; } if (ecran == A_SOIREE) { soireeHaut(); return; } if (ecran == A_PLATEAU) { titre(200, 8, 32, BLANC, 1, "Réglages du Plateau"); return; }
 	if (ecran == A_SALON || ecran == A_AJOUT || (ecran == A_MINIS && !distant())) { titre(200, 8, 32, BLANC, 1, "Le salon"); if (!P.n) texte(200, 50, 17, ENCRE, 1, "Ajoute au moins deux joueurs pour commencer"); return; }
 	if (ecran == A_SANSFIL || (ecran == A_MINIS && P.reseau)) { titre(200, 8, 32, BLANC, 1, P.reseau ? "Le salon" : "Plusieurs 3DS"); if (P.reseau && P.n) { snprintf(b, sizeof b, P.reseau == HOTE ? "Tes amis choisissent « Plusieurs 3DS » pour te rejoindre" : "Tu es dans le salon !"); float l = largeur(14, b) + 22; arrondi(200 - l / 2, 50, l, 22, 11, ENCRE); texte(200, 53, 14, BLANC, 1, "%s", b); } return; }
 	if (ecran == A_RECORDS) { titre(200, 8, 32, BLANC, 1, "Les records"); return; }
-	if (ecran == A_FICHE && fiche >= 0 && fiche < P.n) { titre(200, 8, 30, BLANC, 1, "%s", P.j[fiche].nom); return; }
+	if ((ecran == A_FICHE || ecran == A_SUCCES) && fiche >= 0 && fiche < P.n) { titre(200, 8, 30, BLANC, 1, "%s", P.j[fiche].nom); return; }
 	if (ecran == A_LIGNE) {
 		if (LG.etat == LG_SALON && P.enLigne) { titre(200, 6, 20, BLANC, 1, "Salon"); titre(200, 26, 54, SOLEIL, 1, "%s", LG.code); char q[140]; snprintf(q, sizeof q, "Tes amis tapent ce code sur %s", J.serveur); float l = largeur(14, q) + 22; arrondi(200 - l / 2, 86, l, 22, 11, ENCRE); texte(200, 89, 14, BLANC, 1, "%s", q); }
 		else titre(200, 8, 32, BLANC, 1, "Jouer en ligne"); return; }

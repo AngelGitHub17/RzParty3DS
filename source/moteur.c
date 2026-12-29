@@ -69,8 +69,8 @@ Avatar avatarHasard(uint32_t *g) {
 	a.corps = entier(g, 0, NB_COULEURS - 1); a.accent = entier(g, 0, NB_COULEURS - 1);
 	if (a.accent == a.corps) a.accent = (a.accent + 4) % NB_COULEURS;
 	a.forme = entier(g, 0, NB_FORMES - 1); a.yeux = entier(g, 0, NB_YEUX - 1); a.bouche = entier(g, 0, NB_BOUCHES - 1);
-	a.chapeau = hasard(g) < .6f ? entier(g, 0, NB_CHAPEAUX - 1) : 0;
-	a.extra = hasard(g) < .4f ? entier(g, 0, NB_EXTRAS - 1) : 0;
+	a.chapeau = hasard(g) < .6f ? entier(g, 0, CHAPEAUX_LIBRES - 1) : 0;
+	a.extra = hasard(g) < .4f ? entier(g, 0, EXTRAS_LIBRES - 1) : 0;
 	a.motif = hasard(g) < .35f ? entier(g, 0, NB_MOTIFS - 1) : 0;
 	return a;
 }

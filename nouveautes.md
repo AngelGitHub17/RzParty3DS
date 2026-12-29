@@ -2,6 +2,18 @@
 
 La partie de chaque version sert de texte à sa release.
 
+## 0.6.0
+
+Des succès à réussir, et des pièces de personnage à gagner, comme sur le site.
+
+- **16 succès** par personnage : touche ton personnage au salon, puis « Mes succès ». Chaque ligne montre où tu en es.
+- **8 pièces à débloquer** : casquette à hélice, toque de chef, chapeau de sorcier, couronne de fleurs, champignon, auréole, médaille et ailes.
+- L'annonce s'affiche sur l'écran du haut à la fin de la partie.
+- Dans l'éditeur, les chapeaux et les accessoires se choisissent en les voyant sur ton personnage. Touche une pièce verrouillée pour savoir comment l'obtenir.
+- Au salon, chaque joueur est dessiné avec sa forme et son vrai chapeau.
+- Une partie est comptée quand elle est finie, plus quand elle est lancée. Les parties en ligne comptent aussi.
+- Personnages, records et réglages sont repris. En sans-fil, toutes les consoles doivent avoir la 0.6.
+
 ## 0.5.0
 
 Tous les modes de RzParty sont là : 23 sur 23, avec la Soirée et les équipes.
